@@ -293,7 +293,20 @@ def generate_answer(prompt, max_retries=3):
             time.sleep(delay)
 
 
+def normalize_citations(answer):
+
+    return re.sub(
+        r"\[(\d+(?:\s*,\s*\d+)+)\]",
+        lambda match: "".join(
+            f"[{number.strip()}]" for number in match.group(1).split(",")
+        ),
+        answer,
+    )
+
+
 def validate_citations(answer, retrieved_chunks):
+
+    answer = normalize_citations(answer)
 
     if answer.strip() == REFUSAL_MESSAGE:
         return answer, []
@@ -373,20 +386,34 @@ if __name__ == "__main__":
 
     chunks = load_or_create_embeddings(file_path)
 
-    question = input("Enter your question: ").strip()
+    print("\nAI Knowledge Assistant")
+    print("Document:", file_path.name)
+    print("Available chunks:", len(chunks))
+    print("Type 'exit' to quit.")
 
-    answer, sources = answer_question(question, chunks)
+    while True:
+        question = input("\nEnter your question: ").strip()
 
-    print("\nAnswer:\n")
-    print(answer)
+        if question.lower() == "exit":
+            print("Session ended.")
+            break
 
-    if sources:
-        print("\nSources:")
+        if not question:
+            print("Question cannot be empty.")
+            continue
 
-        for source in sources:
-            print(f"\n[{source['citation']}]")
-            print(f"Filename: {source['filename']}")
-            print(f"Page: {source['page']}")
-            print(f"Chunk index: {source['chunk_index']}")
-            print(f"Similarity: {source['score']:.4f}")
-            print(f"Text: {source['text']}")
+        answer, sources = answer_question(question, chunks)
+
+        print("\nAnswer:\n")
+        print(answer)
+
+        if sources:
+            print("\nSources:")
+
+            for source in sources:
+                print(
+                    f"[{source['citation']}] "
+                    f"{source['filename']} | "
+                    f"Page: {source['page']} | "
+                    f"Similarity: {source['score']:.4f}"
+                )
