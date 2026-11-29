@@ -36,6 +36,15 @@ CONFIGURATIONS = [
         "similarity_threshold": 0.65,
         "rewriting_enabled": True,
     },
+    {
+        "name": "optimized_v2",
+        "chunk_size": 500,
+        "chunk_overlap": 100,
+        "top_k": 5,
+        "search_mode": "hybrid",
+        "similarity_threshold": 0.65,
+        "rewriting_enabled": True,
+    },
 ]
 
 
@@ -208,7 +217,10 @@ if __name__ == "__main__":
         dataset = json.load(file)
 
     # Select one experiment at a time.
-    experiment_name = input("Select experiment (baseline/optimized): ").strip().lower()
+    # experiment_name = input("Select experiment (baseline/optimized): ").strip().lower()
+    experiment_name = (
+        input("Select experiment (baseline/optimized/optimized_v2): ").strip().lower()
+    )
 
     configuration = next(
         (config for config in CONFIGURATIONS if config["name"] == experiment_name), None
