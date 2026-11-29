@@ -1,0 +1,14 @@
+{
+    "experiment_id": "threshold_v1",
+    "baseline": "baseline_v1",
+    "total_questions": 10,
+    "previous_threshold": 0.60,
+    "selected_threshold": 0.70,
+    "best_threshold_range": [0.67, 0.73],
+    "previous_classification_accuracy": 0.90,
+    "calibrated_classification_accuracy": 1.0,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "projected_llm_calls": 7,
+    "projected_llm_calls_skipped": 3
+}

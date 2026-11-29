@@ -29,7 +29,7 @@ GENERATION_MODEL = "gemini-3.5-flash-lite"
 
 REFUSAL_MESSAGE = "I couldn't find this in your documents."
 
-SIMILARITY_THRESHOLD = 0.60
+SIMILARITY_THRESHOLD = 0.70
 
 
 def extract_text(file_path):
