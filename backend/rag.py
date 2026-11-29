@@ -3,6 +3,16 @@ import pymupdf
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+import os
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv(Path(__file__).parent / ".env")
+
+EMBEDDING_MODEL = "gemini-embedding-001"
+EMBEDDING_DIMENSIONS = 768
+
 
 def extract_text(file_path):
     pages = []
@@ -50,18 +60,50 @@ def chunk_documents(pages, chunk_size=800, chunk_overlap=100):
     return chunks
 
 
+def generate_embeddings(chunks, batch_size=20):
+
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+    embeddings = []
+
+    for start in range(0, len(chunks), batch_size):
+        batch = chunks[start : start + batch_size]
+
+        texts = [chunk["text"] for chunk in batch]
+
+        response = client.models.embed_content(
+            model=EMBEDDING_MODEL,
+            contents=texts,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_DOCUMENT",
+                output_dimensionality=EMBEDDING_DIMENSIONS,
+            ),
+        )
+
+        batch_embeddings = [embedding.values for embedding in response.embeddings]
+
+        embeddings.extend(batch_embeddings)
+
+        print(f"Embedded {len(embeddings)}/{len(chunks)} chunks")
+
+    return embeddings
+
+
 if __name__ == "__main__":
     file_path = Path(__file__).parent / "data" / "sample.pdf"
 
     pages = extract_text(file_path)
     chunks = chunk_documents(pages)
+    embeddings = generate_embeddings(chunks)
 
-    print("Total extracted pages:", len(pages))
+    print("\nTotal extracted pages:", len(pages))
     print("Total chunks:", len(chunks))
+    print("Total embeddings:", len(embeddings))
+    print("Embedding dimensions:", len(embeddings[0]))
+    print("Sample vector:", embeddings[0][:5])
 
-    for chunk in chunks[:3]:
-        print("\nFilename:", chunk["filename"])
-        print("Page:", chunk["page"])
-        print("Chunk index:", chunk["chunk_index"])
-        print("Chunk length:", len(chunk["text"]))
-        print("Text:", chunk["text"])
+    assert len(chunks) == len(embeddings)
+
+    assert all(len(vector) == EMBEDDING_DIMENSIONS for vector in embeddings)
+
+    print("Embedding verification successful")

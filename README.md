@@ -1,1 +1,4 @@
 python -m pip install langchain-text-splitters pymupdf
+
+python -m pip install google-genai python-dotenv
+
