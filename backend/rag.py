@@ -8,6 +8,9 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+import json
+import hashlib
+
 load_dotenv(Path(__file__).parent / ".env")
 
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -89,21 +92,66 @@ def generate_embeddings(chunks, batch_size=20):
     return embeddings
 
 
-if __name__ == "__main__":
-    file_path = Path(__file__).parent / "data" / "sample.pdf"
+def get_cache_key(file_path, chunk_size, chunk_overlap):
+
+    config = {
+        "file_hash": hashlib.sha256(file_path.read_bytes()).hexdigest(),
+        "chunk_size": chunk_size,
+        "chunk_overlap": chunk_overlap,
+        "embedding_model": EMBEDDING_MODEL,
+        "dimensions": EMBEDDING_DIMENSIONS,
+    }
+
+    return config
+
+
+def load_or_create_embeddings(file_path, chunk_size=800, chunk_overlap=100):
+
+    cache_path = file_path.parent / "embeddings.json"
+
+    cache_key = get_cache_key(file_path, chunk_size, chunk_overlap)
+
+    # Load existing embeddings
+    if cache_path.exists():
+        with cache_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if data["cache_key"] == cache_key:
+            print("Loading existing embeddings...")
+            return data["chunks"]
+
+    # Generate new embeddings
+    print("Generating document embeddings...")
 
     pages = extract_text(file_path)
-    chunks = chunk_documents(pages)
-    embeddings = generate_embeddings(chunks)
 
-    print("\nTotal extracted pages:", len(pages))
-    print("Total chunks:", len(chunks))
-    print("Total embeddings:", len(embeddings))
-    print("Embedding dimensions:", len(embeddings[0]))
-    print("Sample vector:", embeddings[0][:5])
+    chunks = chunk_documents(pages, chunk_size, chunk_overlap)
+
+    embeddings = generate_embeddings(chunks)
 
     assert len(chunks) == len(embeddings)
 
-    assert all(len(vector) == EMBEDDING_DIMENSIONS for vector in embeddings)
+    for chunk, embedding in zip(chunks, embeddings):
+        assert len(embedding) == EMBEDDING_DIMENSIONS
+        chunk["embedding"] = embedding
 
-    print("Embedding verification successful")
+    data = {"cache_key": cache_key, "chunks": chunks}
+
+    with cache_path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False)
+
+    print("Embeddings saved successfully")
+
+    return chunks
+
+
+if __name__ == "__main__":
+    file_path = Path(__file__).parent / "data" / "sample.pdf"
+
+    chunks = load_or_create_embeddings(file_path)
+
+    print("Total chunks:", len(chunks))
+    print("Embedding dimensions:", len(chunks[0]["embedding"]))
+    print("Filename:", chunks[0]["filename"])
+    print("Page:", chunks[0]["page"])
+    print("Sample vector:", chunks[0]["embedding"][:5])
