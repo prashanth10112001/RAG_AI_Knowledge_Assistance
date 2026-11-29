@@ -29,6 +29,8 @@ GENERATION_MODEL = "gemini-3.5-flash-lite"
 
 REFUSAL_MESSAGE = "I couldn't find this in your documents."
 
+SIMILARITY_THRESHOLD = 0.60
+
 
 def extract_text(file_path):
     pages = []
@@ -337,16 +339,25 @@ def validate_citations(answer, retrieved_chunks):
     return answer, sources
 
 
-if __name__ == "__main__":
-    file_path = Path(__file__).parent / "data" / "sample.pdf"
-
-    chunks = load_or_create_embeddings(file_path)
-
-    question = input("Enter your question: ").strip()
+def answer_question(question, chunks):
 
     query_embedding = generate_query_embedding(question)
 
     retrieved_chunks = retrieve_chunks(chunks, query_embedding, top_k=5)
+
+    top_score = retrieved_chunks[0]["score"] if retrieved_chunks else 0.0
+
+    print(f"\nTop similarity score: {top_score:.4f}")
+    print(f"Similarity threshold: {SIMILARITY_THRESHOLD}")
+
+    if not retrieved_chunks or top_score < SIMILARITY_THRESHOLD:
+        print("Retrieval guardrail: REFUSED")
+        print("LLM call: SKIPPED")
+
+        return REFUSAL_MESSAGE, []
+
+    print("Retrieval guardrail: PASSED")
+    print("LLM call: EXECUTING")
 
     prompt = build_prompt(question, retrieved_chunks)
 
@@ -354,15 +365,28 @@ if __name__ == "__main__":
 
     answer, sources = validate_citations(answer, retrieved_chunks)
 
+    return answer, sources
+
+
+if __name__ == "__main__":
+    file_path = Path(__file__).parent / "data" / "sample.pdf"
+
+    chunks = load_or_create_embeddings(file_path)
+
+    question = input("Enter your question: ").strip()
+
+    answer, sources = answer_question(question, chunks)
+
     print("\nAnswer:\n")
     print(answer)
 
-    print("\nSources:")
+    if sources:
+        print("\nSources:")
 
-    for source in sources:
-        print(f"\n[{source['citation']}]")
-        print(f"Filename: {source['filename']}")
-        print(f"Page: {source['page']}")
-        print(f"Chunk index: {source['chunk_index']}")
-        print(f"Similarity: {source['score']:.4f}")
-        print(f"Text: {source['text']}")
+        for source in sources:
+            print(f"\n[{source['citation']}]")
+            print(f"Filename: {source['filename']}")
+            print(f"Page: {source['page']}")
+            print(f"Chunk index: {source['chunk_index']}")
+            print(f"Similarity: {source['score']:.4f}")
+            print(f"Text: {source['text']}")
