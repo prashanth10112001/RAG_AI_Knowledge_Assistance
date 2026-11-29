@@ -38,6 +38,9 @@ CHUNK_OVERLAP = 100
 
 TOP_K = 3
 
+RRF_K = 60
+CANDIDATE_K = 10
+
 
 def extract_text(file_path):
     pages = []
@@ -260,6 +263,51 @@ def keyword_search(question, chunks, keyword_index, top_k=TOP_K):
     results.sort(key=lambda chunk: chunk["keyword_score"], reverse=True)
 
     return results[:top_k]
+
+
+def get_chunk_id(chunk):
+
+    return (chunk["filename"], chunk["page"], chunk["chunk_index"])
+
+
+def reciprocal_rank_fusion(rank_lists, k=RRF_K):
+
+    scores = {}
+    chunk_map = {}
+
+    for ranked_chunks in rank_lists:
+        for rank, chunk in enumerate(ranked_chunks, start=1):
+            chunk_id = get_chunk_id(chunk)
+
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (k + rank)
+
+            chunk_map.setdefault(chunk_id, {}).update(chunk)
+
+    ranked_ids = sorted(scores, key=scores.get, reverse=True)
+
+    return [
+        {**chunk_map[chunk_id], "rrf_score": scores[chunk_id]}
+        for chunk_id in ranked_ids
+    ]
+
+
+def hybrid_search(question, chunks, query_embedding, keyword_index, top_k=TOP_K):
+
+    vector_results = retrieve_chunks(chunks, query_embedding, top_k=CANDIDATE_K)
+
+    keyword_results = keyword_search(question, chunks, keyword_index, top_k=CANDIDATE_K)
+
+    # Exclude candidates without positive keyword scores
+    keyword_results = [chunk for chunk in keyword_results if chunk["keyword_score"] > 0]
+
+    fused_results = reciprocal_rank_fusion([vector_results, keyword_results])
+
+    # Preserve cosine similarity for every fused candidate
+    for chunk in fused_results[:top_k]:
+        if "score" not in chunk:
+            chunk["score"] = cosine_similarity(query_embedding, chunk["embedding"])
+
+    return fused_results[:top_k]
 
 
 def build_prompt(question, retrieved_chunks):
