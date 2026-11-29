@@ -1,0 +1,54 @@
+
+{
+    "experiment_id": "baseline_v1",
+    "description": "Initial vector-only RAG evaluation",
+    "dataset": {
+        "documents": 1,
+        "document_name": "Attention Is All You Need",
+        "total_questions": 10,
+        "answerable_questions": 7,
+        "unanswerable_questions": 3,
+        "total_pages": 11,
+        "total_chunks": 51
+    },
+    "configuration": {
+        "chunk_size": 800,
+        "chunk_overlap": 100,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_dimensions": 768,
+        "generation_model": "gemini-3.5-flash-lite",
+        "search_type": "vector",
+        "similarity_metric": "cosine",
+        "similarity_threshold": 0.6,
+        "top_k": 5,
+        "reranking": false,
+        "query_rewriting": false
+    },
+    "retrieval_metrics": {
+        "hit_rate_at_1": 0.5714,
+        "hit_rate_at_3": 0.7143,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.6833
+    },
+    "answer_metrics": {
+        "answer_correctness": 1.0,
+        "refusal_accuracy": 1.0,
+        "false_refusal_rate": 0.0,
+        "post_validation_citation_validity": 1.0,
+        "average_latency_ms": 3058.34,
+        "llm_calls": 8,
+        "llm_calls_skipped": 2
+    },
+    "question_metrics": [
+        {"id": "q001", "top_score": 0.7580, "latency_ms": 2375.59},
+        {"id": "q002", "top_score": 0.7369, "latency_ms": 1992.59},
+        {"id": "q003", "top_score": 0.7889, "latency_ms": 1835.68},
+        {"id": "q004", "top_score": 0.7628, "latency_ms": 6691.85},
+        {"id": "q005", "top_score": 0.7374, "latency_ms": 4079.82},
+        {"id": "q006", "top_score": 0.7505, "latency_ms": 1708.25},
+        {"id": "q007", "top_score": 0.7808, "latency_ms": 8875.40},
+        {"id": "q008", "top_score": 0.6678, "latency_ms": 1851.07},
+        {"id": "q009", "top_score": 0.5040, "latency_ms": 619.90},
+        {"id": "q010", "top_score": 0.5117, "latency_ms": 553.27}
+    ]
+}
