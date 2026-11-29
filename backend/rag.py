@@ -34,6 +34,8 @@ SIMILARITY_THRESHOLD = 0.70
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
+TOP_K = 5
+
 
 def extract_text(file_path):
     pages = []
@@ -362,11 +364,11 @@ def validate_citations(answer, retrieved_chunks):
     return answer, sources
 
 
-def answer_question(question, chunks):
+def answer_question(question, chunks, top_k=TOP_K):
 
     query_embedding = generate_query_embedding(question)
 
-    retrieved_chunks = retrieve_chunks(chunks, query_embedding, top_k=5)
+    retrieved_chunks = retrieve_chunks(chunks, query_embedding, top_k=top_k)
 
     top_score = retrieved_chunks[0]["score"] if retrieved_chunks else 0.0
 
