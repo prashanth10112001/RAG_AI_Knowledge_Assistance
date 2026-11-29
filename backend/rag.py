@@ -11,6 +11,10 @@ from google.genai import types
 import json
 import hashlib
 
+import time
+import random
+from google.genai import errors
+
 load_dotenv(Path(__file__).parent / ".env")
 
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -63,6 +67,33 @@ def chunk_documents(pages, chunk_size=800, chunk_overlap=100):
     return chunks
 
 
+def embed_with_retry(client, texts, max_retries=5):
+
+    for attempt in range(max_retries + 1):
+        try:
+            return client.models.embed_content(
+                model=EMBEDDING_MODEL,
+                contents=texts,
+                config=types.EmbedContentConfig(
+                    task_type="RETRIEVAL_DOCUMENT",
+                    output_dimensionality=EMBEDDING_DIMENSIONS,
+                ),
+            )
+
+        except errors.APIError as error:
+            retryable = error.code == 429 or 500 <= error.code < 600
+
+            if not retryable or attempt == max_retries:
+                raise
+
+            delay = min(60, 10 * (2**attempt))
+            delay += random.uniform(0, 2)
+
+            print(f"API error {error.code}. Retrying in {delay:.2f} seconds...")
+
+            time.sleep(delay)
+
+
 def generate_embeddings(chunks, batch_size=20):
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -74,14 +105,7 @@ def generate_embeddings(chunks, batch_size=20):
 
         texts = [chunk["text"] for chunk in batch]
 
-        response = client.models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=texts,
-            config=types.EmbedContentConfig(
-                task_type="RETRIEVAL_DOCUMENT",
-                output_dimensionality=EMBEDDING_DIMENSIONS,
-            ),
-        )
+        response = embed_with_retry(client, texts)
 
         batch_embeddings = [embedding.values for embedding in response.embeddings]
 
