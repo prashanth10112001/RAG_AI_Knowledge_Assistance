@@ -19,6 +19,8 @@ import numpy as np
 
 import re
 
+from rank_bm25 import BM25Okapi
+
 
 load_dotenv(Path(__file__).parent / ".env")
 
@@ -228,6 +230,34 @@ def retrieve_chunks(chunks, query_embedding, top_k=TOP_K):
         results.append({**chunk, "score": score})
 
     results.sort(key=lambda chunk: chunk["score"], reverse=True)
+
+    return results[:top_k]
+
+
+def tokenize_text(text):
+
+    return re.findall(r"\w+", text.lower())
+
+
+def build_keyword_index(chunks):
+
+    tokenized_chunks = [tokenize_text(chunk["text"]) for chunk in chunks]
+
+    return BM25Okapi(tokenized_chunks)
+
+
+def keyword_search(question, chunks, keyword_index, top_k=TOP_K):
+
+    query_tokens = tokenize_text(question)
+
+    scores = keyword_index.get_scores(query_tokens)
+
+    results = []
+
+    for chunk, score in zip(chunks, scores):
+        results.append({**chunk, "keyword_score": float(score)})
+
+    results.sort(key=lambda chunk: chunk["keyword_score"], reverse=True)
 
     return results[:top_k]
 

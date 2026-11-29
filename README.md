@@ -4,3 +4,5 @@ python -m pip install google-genai python-dotenv
 
 python -m pip install numpy
 
+python -m pip install rank-bm25
+
