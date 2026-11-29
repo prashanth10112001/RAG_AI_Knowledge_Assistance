@@ -1,0 +1,371 @@
+[
+    {
+        "search_mode": "vector",
+        "hit_rate_at_1": 0.5714285714285714,
+        "hit_rate_at_3": 1.0,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.7142857142857143,
+        "average_retrieval_ms": 16.18950000764536,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "gold_pages": [
+                    2
+                ],
+                "retrieved_pages": [
+                    2,
+                    3,
+                    2,
+                    3,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 21.827700024005026
+            },
+            {
+                "id": "q002",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    5,
+                    3,
+                    9,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 14.417099999263883
+            },
+            {
+                "id": "q003",
+                "gold_pages": [
+                    1,
+                    8
+                ],
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    8,
+                    1
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 16.81480000843294
+            },
+            {
+                "id": "q004",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    8,
+                    8,
+                    1,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "retrieval_ms": 18.307899998035282
+            },
+            {
+                "id": "q005",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    2,
+                    2,
+                    1,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "retrieval_ms": 13.5745000152383
+            },
+            {
+                "id": "q006",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    2,
+                    5,
+                    3,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 14.965499984100461
+            },
+            {
+                "id": "q007",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    8,
+                    8,
+                    1,
+                    8,
+                    1
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "retrieval_ms": 13.41900002444163
+            }
+        ]
+    },
+    {
+        "search_mode": "keyword",
+        "hit_rate_at_1": 1.0,
+        "hit_rate_at_3": 1.0,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "average_retrieval_ms": 0.763142855638372,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "gold_pages": [
+                    2
+                ],
+                "retrieved_pages": [
+                    2,
+                    5,
+                    9,
+                    3,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.8415000047534704
+            },
+            {
+                "id": "q002",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    8,
+                    9,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.7107999990694225
+            },
+            {
+                "id": "q003",
+                "gold_pages": [
+                    1,
+                    8
+                ],
+                "retrieved_pages": [
+                    1,
+                    8,
+                    9,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.667800020892173
+            },
+            {
+                "id": "q004",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    1,
+                    8,
+                    8,
+                    9,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.5606999911833555
+            },
+            {
+                "id": "q005",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    1,
+                    2,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.6467999774031341
+            },
+            {
+                "id": "q006",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    2,
+                    3,
+                    7,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 0.669100001687184
+            },
+            {
+                "id": "q007",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    1,
+                    1,
+                    8,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 1.2452999944798648
+            }
+        ]
+    },
+    {
+        "search_mode": "hybrid",
+        "hit_rate_at_1": 0.5714285714285714,
+        "hit_rate_at_3": 1.0,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.7857142857142857,
+        "average_retrieval_ms": 16.181585707402387,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "gold_pages": [
+                    2
+                ],
+                "retrieved_pages": [
+                    2,
+                    3,
+                    2,
+                    5,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 16.37739999569021
+            },
+            {
+                "id": "q002",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    8,
+                    3,
+                    5,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 17.179499991470948
+            },
+            {
+                "id": "q003",
+                "gold_pages": [
+                    1,
+                    8
+                ],
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 17.03419999103062
+            },
+            {
+                "id": "q004",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 2,
+                "reciprocal_rank": 0.5,
+                "retrieval_ms": 16.725199995562434
+            },
+            {
+                "id": "q005",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    2,
+                    1,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 2,
+                "reciprocal_rank": 0.5,
+                "retrieval_ms": 15.559399995254353
+            },
+            {
+                "id": "q006",
+                "gold_pages": [
+                    3
+                ],
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    3,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "retrieval_ms": 14.240799995604903
+            },
+            {
+                "id": "q007",
+                "gold_pages": [
+                    1
+                ],
+                "retrieved_pages": [
+                    8,
+                    1,
+                    1,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 2,
+                "reciprocal_rank": 0.5,
+                "retrieval_ms": 16.154599987203255
+            }
+        ]
+    }
+]
