@@ -91,5 +91,20 @@ def test_connection():
             print("Vector round-trip: PASSED")
 
 
+def initialize_database():
+
+    schema_path = Path(__file__).resolve().parent / "schema.sql"
+
+    schema = schema_path.read_text(encoding="utf-8")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(schema)
+
+    print("Database schema initialized successfully")
+
+
 if __name__ == "__main__":
     test_connection()
+
+    initialize_database()
