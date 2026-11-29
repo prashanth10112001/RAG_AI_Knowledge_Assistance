@@ -17,10 +17,13 @@ from google.genai import errors
 
 import numpy as np
 
+
 load_dotenv(Path(__file__).parent / ".env")
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMENSIONS = 768
+
+GENERATION_MODEL = "gemini-3.5-flash-lite"
 
 
 def extract_text(file_path):
@@ -248,6 +251,42 @@ Answer:
     return prompt.strip()
 
 
+def generate_answer(prompt, max_retries=3):
+
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options=types.HttpOptions(timeout=60000),
+    )
+
+    for attempt in range(max_retries + 1):
+        try:
+            response = client.models.generate_content(
+                model=GENERATION_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.2, max_output_tokens=2048
+                ),
+            )
+
+            if not response.text:
+                raise ValueError("Gemini returned an empty response")
+
+            return response.text
+
+        except errors.APIError as error:
+            retryable = error.code == 429 or 500 <= error.code < 600
+
+            if not retryable or attempt == max_retries:
+                raise
+
+            delay = min(60, 10 * (2**attempt))
+            delay += random.uniform(0, 2)
+
+            print(f"API error {error.code}. Retrying in {delay:.2f}s")
+
+            time.sleep(delay)
+
+
 if __name__ == "__main__":
     file_path = Path(__file__).parent / "data" / "sample.pdf"
 
@@ -261,5 +300,7 @@ if __name__ == "__main__":
 
     prompt = build_prompt(question, retrieved_chunks)
 
-    print("\nGenerated RAG Prompt:\n")
-    print(prompt)
+    answer = generate_answer(prompt)
+
+    print("\nAnswer:\n")
+    print(answer)
