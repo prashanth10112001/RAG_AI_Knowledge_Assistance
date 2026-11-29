@@ -1,0 +1,694 @@
+{
+    "dataset": "dataset_v2.json",
+    "similarity_threshold": 0.65,
+    "original_metrics": {
+        "hit_rate_at_1": 0.7692307692307693,
+        "hit_rate_at_3": 0.9230769230769231,
+        "hit_rate_at_5": 0.9230769230769231,
+        "mrr_at_5": 0.8205128205128205,
+        "false_negatives": 0,
+        "false_positives": 2,
+        "false_refusal_rate": 0.0,
+        "guardrail_accuracy": 0.8888888888888888,
+        "average_latency_ms": 586.37845555495
+    },
+    "rewritten_metrics": {
+        "hit_rate_at_1": 0.8461538461538461,
+        "hit_rate_at_3": 0.9230769230769231,
+        "hit_rate_at_5": 0.9230769230769231,
+        "mrr_at_5": 0.8717948717948718,
+        "false_negatives": 2,
+        "false_positives": 2,
+        "false_refusal_rate": 0.15384615384615385,
+        "guardrail_accuracy": 0.7777777777777778,
+        "average_latency_ms": 1459.1140722121863
+    },
+    "question_results": [
+        {
+            "id": "q001",
+            "answerable": true,
+            "category": "factual",
+            "query_changed": true,
+            "original": {
+                "query": "How many layers are in the Transformer encoder?",
+                "top_score": 0.7891356897621725,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    3,
+                    2,
+                    5,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1068.0797999957576
+            },
+            "rewritten": {
+                "query": "Transformer encoder number of layers",
+                "top_score": 0.7676154497660986,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    3,
+                    2,
+                    5,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1349.3118999758735,
+                "rewrite_latency_ms": 777.8302999795415
+            }
+        },
+        {
+            "id": "q002",
+            "answerable": true,
+            "category": "factual",
+            "query_changed": true,
+            "original": {
+                "query": "What is the model dimension used in the Transformer?",
+                "top_score": 0.7509633513259278,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    8,
+                    3,
+                    5,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 561.967999994522
+            },
+            "rewritten": {
+                "query": "Transformer model dimension hidden size architecture specification",
+                "top_score": 0.7668862197803138,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    6,
+                    3
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1731.0677999921609,
+                "rewrite_latency_ms": 1132.5996000086889
+            }
+        },
+        {
+            "id": "q003",
+            "answerable": true,
+            "category": "factual",
+            "query_changed": true,
+            "original": {
+                "query": "What BLEU score did the Transformer achieve on English-to-German translation?",
+                "top_score": 0.7962698744854563,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 544.4847000180744
+            },
+            "rewritten": {
+                "query": "Transformer English-to-German translation BLEU score",
+                "top_score": 0.7913672902700765,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1219.4644999690354,
+                "rewrite_latency_ms": 658.3653999841772
+            }
+        },
+        {
+            "id": "q004",
+            "answerable": true,
+            "category": "factual",
+            "query_changed": true,
+            "original": {
+                "query": "What BLEU score was achieved on English-to-French translation?",
+                "top_score": 0.7616494083856288,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 547.0027000119444
+            },
+            "rewritten": {
+                "query": "English-to-French translation BLEU score",
+                "top_score": 0.7429406440784854,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    8,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1718.917899997905,
+                "rewrite_latency_ms": 828.5278999828734
+            }
+        },
+        {
+            "id": "q005",
+            "answerable": true,
+            "category": "paraphrased",
+            "query_changed": true,
+            "original": {
+                "query": "Which mechanism allows the model to operate without recurrence or convolutions?",
+                "top_score": 0.7526775926080592,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    1,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 568.0874999961816
+            },
+            "rewritten": {
+                "query": "mechanism allowing neural network model to operate without recurrence or convolutions",
+                "top_score": 0.7552983903110867,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    1,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1446.2081999809016,
+                "rewrite_latency_ms": 904.4745999854058
+            }
+        },
+        {
+            "id": "q006",
+            "answerable": true,
+            "category": "conceptual",
+            "query_changed": true,
+            "original": {
+                "query": "What additional sub-layer does the Transformer decoder contain compared to the encoder?",
+                "top_score": 0.7683446320428017,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    3,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 536.0707999789156
+            },
+            "rewritten": {
+                "query": "Transformer decoder additional sub-layer compared to encoder",
+                "top_score": 0.7748248940297117,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    3,
+                    2,
+                    3
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1318.3426999894436,
+                "rewrite_latency_ms": 777.9651999881025
+            }
+        },
+        {
+            "id": "q007",
+            "answerable": true,
+            "category": "factual",
+            "query_changed": true,
+            "original": {
+                "query": "How long did the Transformer train to achieve a BLEU score of 41.0?",
+                "top_score": 0.7758314154319308,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    1,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 528.8423000019975
+            },
+            "rewritten": {
+                "query": "Transformer model training time BLEU score 41.0",
+                "top_score": 0.7820110663644876,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    1,
+                    1,
+                    8,
+                    8
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1302.5531000166666,
+                "rewrite_latency_ms": 767.5930999976117
+            }
+        },
+        {
+            "id": "q008",
+            "answerable": false,
+            "category": "related_unanswerable",
+            "query_changed": true,
+            "original": {
+                "query": "What is the architecture of GPT-4?",
+                "top_score": 0.6829422736654588,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    2,
+                    5,
+                    2,
+                    3
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 541.177900013281
+            },
+            "rewritten": {
+                "query": "GPT-4 model architecture specification",
+                "top_score": 0.7114533819336194,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    9,
+                    2,
+                    5,
+                    9
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1575.0050999922678,
+                "rewrite_latency_ms": 1019.8360999929719
+            }
+        },
+        {
+            "id": "q009",
+            "answerable": false,
+            "category": "unrelated",
+            "query_changed": true,
+            "original": {
+                "query": "How do I prepare chicken biryani?",
+                "top_score": 0.5166457921784843,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    5,
+                    7,
+                    2,
+                    4,
+                    7
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 550.6695999938529
+            },
+            "rewritten": {
+                "query": "chicken biryani recipe preparation steps",
+                "top_score": 0.5260895120361521,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    7,
+                    7,
+                    2,
+                    2,
+                    3
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1444.0194999915548,
+                "rewrite_latency_ms": 710.56989999488
+            }
+        },
+        {
+            "id": "q010",
+            "answerable": false,
+            "category": "unrelated",
+            "query_changed": true,
+            "original": {
+                "query": "What is the current price of the Gemini API?",
+                "top_score": 0.5482936403884863,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    9,
+                    3,
+                    1,
+                    6,
+                    7
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 778.658399998676
+            },
+            "rewritten": {
+                "query": "Gemini API pricing current cost",
+                "top_score": 0.5802827555060679,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    5,
+                    9,
+                    8,
+                    7,
+                    8
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1239.9336000089534,
+                "rewrite_latency_ms": 700.2085999993142
+            }
+        },
+        {
+            "id": "q011",
+            "answerable": true,
+            "category": "semantic_paraphrase",
+            "query_changed": true,
+            "original": {
+                "query": "How many identical blocks process the input sequence?",
+                "top_score": 0.7144955389523061,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    6,
+                    6,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 554.4711999827996
+            },
+            "rewritten": {
+                "query": "number of identical blocks processing input sequence",
+                "top_score": 0.6352767953718165,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    2,
+                    5,
+                    9,
+                    2,
+                    6
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1230.5954000039492,
+                "rewrite_latency_ms": 669.3726000085007
+            }
+        },
+        {
+            "id": "q012",
+            "answerable": true,
+            "category": "semantic_paraphrase",
+            "query_changed": true,
+            "original": {
+                "query": "What is the width of the internal representations produced by the model's sub-layers?",
+                "top_score": 0.7570907130602231,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    3,
+                    2,
+                    3,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 554.3555000040215
+            },
+            "rewritten": {
+                "query": "model sub-layer internal representation width dimension",
+                "top_score": 0.7490751607194316,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    3,
+                    5,
+                    2,
+                    3
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1761.300299956929,
+                "rewrite_latency_ms": 948.344599979464
+            }
+        },
+        {
+            "id": "q013",
+            "answerable": true,
+            "category": "semantic_paraphrase",
+            "query_changed": true,
+            "original": {
+                "query": "How does the proposed network avoid sequential processing through recurrent connections?",
+                "top_score": 0.7347342960245751,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    6,
+                    6,
+                    2,
+                    7,
+                    1
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 528.7359000067227
+            },
+            "rewritten": {
+                "query": "mechanism to avoid sequential processing in neural networks with recurrent connections",
+                "top_score": 0.7534053914240451,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    11,
+                    6,
+                    2,
+                    2,
+                    11
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 1415.0612999801524,
+                "rewrite_latency_ms": 865.9428999817465
+            }
+        },
+        {
+            "id": "q014",
+            "answerable": true,
+            "category": "semantic_paraphrase",
+            "query_changed": true,
+            "original": {
+                "query": "How does the output-generating component access information produced by the input-processing component?",
+                "top_score": 0.6527039862284603,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    5,
+                    6,
+                    7
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 554.4088000024203
+            },
+            "rewritten": {
+                "query": "Mechanism for output-generating component to access information produced by input-processing component",
+                "top_score": 0.642923976735177,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    5,
+                    2,
+                    1
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1554.0813999832608,
+                "rewrite_latency_ms": 1010.8478000038303
+            }
+        },
+        {
+            "id": "q015",
+            "answerable": true,
+            "category": "technical_identifier",
+            "query_changed": true,
+            "original": {
+                "query": "What is the value of dmodel?",
+                "top_score": 0.6598296636689696,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    5,
+                    3,
+                    3,
+                    6,
+                    4
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 537.3975000111386
+            },
+            "rewritten": {
+                "query": "value of d_model in transformer architecture",
+                "top_score": 0.7351133527611198,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    2,
+                    3
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1283.8249999913387,
+                "rewrite_latency_ms": 740.2834999957122
+            }
+        },
+        {
+            "id": "q016",
+            "answerable": true,
+            "category": "technical_fact",
+            "query_changed": true,
+            "original": {
+                "query": "Which GPU hardware was used to train the large Transformer model?",
+                "top_score": 0.7546241821641456,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    2,
+                    8,
+                    7,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 514.6639999875333
+            },
+            "rewritten": {
+                "query": "GPU hardware used to train large Transformer model",
+                "top_score": 0.7707005526755846,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    2,
+                    8,
+                    7,
+                    9
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1856.7986999696586,
+                "rewrite_latency_ms": 1146.280699991621
+            }
+        },
+        {
+            "id": "q017",
+            "answerable": false,
+            "category": "unanswerable_related",
+            "query_changed": true,
+            "original": {
+                "query": "How many parameters does GPT-4 contain?",
+                "top_score": 0.6390924639126939,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    9,
+                    8,
+                    9,
+                    5,
+                    7
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 544.4098000007216
+            },
+            "rewritten": {
+                "query": "GPT-4 total parameter count",
+                "top_score": 0.6479501850971969,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    5,
+                    7,
+                    9,
+                    6,
+                    9
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1558.8663000089582,
+                "rewrite_latency_ms": 1011.8092000193428
+            }
+        },
+        {
+            "id": "q018",
+            "answerable": false,
+            "category": "unanswerable_related",
+            "query_changed": true,
+            "original": {
+                "query": "How much does it cost to train the Transformer in US dollars?",
+                "top_score": 0.7477608659030281,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    2,
+                    4
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 541.3277999905404
+            },
+            "rewritten": {
+                "query": "cost to train original Transformer model in US dollars",
+                "top_score": 0.7472834344279455,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    2
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1258.700600010343,
+                "rewrite_latency_ms": 725.3652999934275
+            }
+        }
+    ]
+}
