@@ -31,6 +31,9 @@ REFUSAL_MESSAGE = "I couldn't find this in your documents."
 
 SIMILARITY_THRESHOLD = 0.70
 
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 100
+
 
 def extract_text(file_path):
     pages = []
@@ -54,7 +57,7 @@ def extract_text(file_path):
     return pages
 
 
-def chunk_documents(pages, chunk_size=800, chunk_overlap=100):
+def chunk_documents(pages, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP):
 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size, chunk_overlap=chunk_overlap
@@ -140,7 +143,9 @@ def get_cache_key(file_path, chunk_size, chunk_overlap):
     return config
 
 
-def load_or_create_embeddings(file_path, chunk_size=800, chunk_overlap=100):
+def load_or_create_embeddings(
+    file_path, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+):
 
     # cache_path = file_path.parent / "embeddings.json"
     cache_dir = file_path.parent / "embeddings"
