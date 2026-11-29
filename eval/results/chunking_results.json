@@ -1,0 +1,398 @@
+[
+    {
+        "chunk_size": 800,
+        "chunk_overlap": 100,
+        "total_chunks": 51,
+        "hit_rate_at_1": 0.5714285714285714,
+        "hit_rate_at_3": 0.7142857142857143,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.6833333333333333,
+        "average_retrieval_ms": 8.005030003550928,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "answerable": true,
+                "top_score": 0.7579542945108043,
+                "retrieved_pages": [
+                    2,
+                    3,
+                    6,
+                    2,
+                    9
+                ]
+            },
+            {
+                "id": "q002",
+                "answerable": true,
+                "top_score": 0.7369420598843612,
+                "retrieved_pages": [
+                    3,
+                    9,
+                    5,
+                    5,
+                    5
+                ]
+            },
+            {
+                "id": "q003",
+                "answerable": true,
+                "top_score": 0.7889439129046958,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    8
+                ]
+            },
+            {
+                "id": "q004",
+                "answerable": true,
+                "top_score": 0.7628200905896919,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    8
+                ]
+            },
+            {
+                "id": "q005",
+                "answerable": true,
+                "top_score": 0.7373979004808773,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    1,
+                    6,
+                    1
+                ]
+            },
+            {
+                "id": "q006",
+                "answerable": true,
+                "top_score": 0.7505277916813936,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    5,
+                    3
+                ]
+            },
+            {
+                "id": "q007",
+                "answerable": true,
+                "top_score": 0.7807693508700692,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    8,
+                    1
+                ]
+            },
+            {
+                "id": "q008",
+                "answerable": false,
+                "top_score": 0.6678143477118242,
+                "retrieved_pages": [
+                    3,
+                    2,
+                    5,
+                    5,
+                    5
+                ]
+            },
+            {
+                "id": "q009",
+                "answerable": false,
+                "top_score": 0.5040232140864688,
+                "retrieved_pages": [
+                    7,
+                    2,
+                    10,
+                    5,
+                    3
+                ]
+            },
+            {
+                "id": "q010",
+                "answerable": false,
+                "top_score": 0.5117178046075119,
+                "retrieved_pages": [
+                    7,
+                    10,
+                    9,
+                    11,
+                    5
+                ]
+            }
+        ]
+    },
+    {
+        "chunk_size": 500,
+        "chunk_overlap": 100,
+        "total_chunks": 86,
+        "hit_rate_at_1": 0.5714285714285714,
+        "hit_rate_at_3": 1.0,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.7142857142857143,
+        "average_retrieval_ms": 12.883919999876525,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "answerable": true,
+                "top_score": 0.7891356897621725,
+                "retrieved_pages": [
+                    2,
+                    3,
+                    2,
+                    3,
+                    5
+                ]
+            },
+            {
+                "id": "q002",
+                "answerable": true,
+                "top_score": 0.7509633513259278,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    3,
+                    9,
+                    9
+                ]
+            },
+            {
+                "id": "q003",
+                "answerable": true,
+                "top_score": 0.7962698744854563,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    8,
+                    1
+                ]
+            },
+            {
+                "id": "q004",
+                "answerable": true,
+                "top_score": 0.7616494083856288,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    1,
+                    8,
+                    8
+                ]
+            },
+            {
+                "id": "q005",
+                "answerable": true,
+                "top_score": 0.7526775926080592,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    1,
+                    2,
+                    2
+                ]
+            },
+            {
+                "id": "q006",
+                "answerable": true,
+                "top_score": 0.7683446320428017,
+                "retrieved_pages": [
+                    3,
+                    2,
+                    5,
+                    3,
+                    5
+                ]
+            },
+            {
+                "id": "q007",
+                "answerable": true,
+                "top_score": 0.7758314154319308,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    1,
+                    8,
+                    1
+                ]
+            },
+            {
+                "id": "q008",
+                "answerable": false,
+                "top_score": 0.6829422736654588,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    3,
+                    2,
+                    11
+                ]
+            },
+            {
+                "id": "q009",
+                "answerable": false,
+                "top_score": 0.5166457921784843,
+                "retrieved_pages": [
+                    7,
+                    2,
+                    7,
+                    1,
+                    10
+                ]
+            },
+            {
+                "id": "q010",
+                "answerable": false,
+                "top_score": 0.5482936403884863,
+                "retrieved_pages": [
+                    9,
+                    1,
+                    7,
+                    9,
+                    6
+                ]
+            }
+        ]
+    },
+    {
+        "chunk_size": 1000,
+        "chunk_overlap": 150,
+        "total_chunks": 41,
+        "hit_rate_at_1": 0.2857142857142857,
+        "hit_rate_at_3": 0.5714285714285714,
+        "hit_rate_at_5": 1.0,
+        "mrr_at_5": 0.5285714285714286,
+        "average_retrieval_ms": 6.7650099997990765,
+        "question_metrics": [
+            {
+                "id": "q001",
+                "answerable": true,
+                "top_score": 0.7532719901374849,
+                "retrieved_pages": [
+                    3,
+                    2,
+                    6,
+                    5,
+                    5
+                ]
+            },
+            {
+                "id": "q002",
+                "answerable": true,
+                "top_score": 0.7379405482367678,
+                "retrieved_pages": [
+                    5,
+                    3,
+                    9,
+                    9,
+                    5
+                ]
+            },
+            {
+                "id": "q003",
+                "answerable": true,
+                "top_score": 0.7949478512742951,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    8
+                ]
+            },
+            {
+                "id": "q004",
+                "answerable": true,
+                "top_score": 0.7486776521819336,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    7
+                ]
+            },
+            {
+                "id": "q005",
+                "answerable": true,
+                "top_score": 0.7416656139641619,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    7,
+                    2,
+                    1
+                ]
+            },
+            {
+                "id": "q006",
+                "answerable": true,
+                "top_score": 0.7501197481980583,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    5,
+                    5
+                ]
+            },
+            {
+                "id": "q007",
+                "answerable": true,
+                "top_score": 0.7784803698607321,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    7
+                ]
+            },
+            {
+                "id": "q008",
+                "answerable": false,
+                "top_score": 0.6650727127513127,
+                "retrieved_pages": [
+                    3,
+                    4,
+                    2,
+                    11,
+                    5
+                ]
+            },
+            {
+                "id": "q009",
+                "answerable": false,
+                "top_score": 0.49285175763301486,
+                "retrieved_pages": [
+                    10,
+                    7,
+                    6,
+                    11,
+                    4
+                ]
+            },
+            {
+                "id": "q010",
+                "answerable": false,
+                "top_score": 0.5126702305819023,
+                "retrieved_pages": [
+                    9,
+                    6,
+                    1,
+                    10,
+                    11
+                ]
+            }
+        ]
+    }
+]
