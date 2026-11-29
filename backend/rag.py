@@ -34,7 +34,7 @@ SIMILARITY_THRESHOLD = 0.70
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
-TOP_K = 5
+TOP_K = 3
 
 
 def extract_text(file_path):
@@ -218,7 +218,7 @@ def cosine_similarity(vector_a, vector_b):
     return float(np.dot(a, b) / denominator)
 
 
-def retrieve_chunks(chunks, query_embedding, top_k=5):
+def retrieve_chunks(chunks, query_embedding, top_k=TOP_K):
 
     results = []
 
