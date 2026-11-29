@@ -103,7 +103,8 @@ def evaluate_search(dataset, chunks, query_embeddings, keyword_index, search_mod
 
 
 if __name__ == "__main__":
-    dataset_path = ROOT_DIR / "eval" / "dataset.json"
+    # dataset_path = ROOT_DIR / "eval" / "dataset.json"
+    dataset_path = ROOT_DIR / "eval" / "dataset_v2.json"
 
     document_path = ROOT_DIR / "backend" / "data" / "sample.pdf"
 
@@ -140,7 +141,8 @@ if __name__ == "__main__":
         print(f"MRR@5: {metrics['mrr_at_5']:.4f}")
         print(f"Retrieval latency: {metrics['average_retrieval_ms']:.4f} ms")
 
-    results_path = ROOT_DIR / "eval" / "results" / "hybrid_results.json"
+    # results_path = ROOT_DIR / "eval" / "results" / "hybrid_results.json"
+    results_path = ROOT_DIR / "eval" / "results" / "hybrid_results_v2.json"
 
     results_path.parent.mkdir(parents=True, exist_ok=True)
 

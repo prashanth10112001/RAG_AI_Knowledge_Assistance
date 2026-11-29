@@ -31,7 +31,9 @@ GENERATION_MODEL = "gemini-3.5-flash-lite"
 
 REFUSAL_MESSAGE = "I couldn't find this in your documents."
 
-SIMILARITY_THRESHOLD = 0.70
+SIMILARITY_THRESHOLD = 0.65
+
+SEARCH_MODE = "hybrid"
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
@@ -442,39 +444,108 @@ def validate_citations(answer, retrieved_chunks):
     return answer, sources
 
 
-def answer_question(question, chunks, top_k=TOP_K):
+# def answer_question(question, chunks, top_k=TOP_K):
+
+#     query_embedding = generate_query_embedding(question)
+
+#     retrieved_chunks = retrieve_chunks(chunks, query_embedding, top_k=top_k)
+
+#     top_score = retrieved_chunks[0]["score"] if retrieved_chunks else 0.0
+
+#     print(f"\nTop similarity score: {top_score:.4f}")
+#     print(f"Similarity threshold: {SIMILARITY_THRESHOLD}")
+
+#     if not retrieved_chunks or top_score < SIMILARITY_THRESHOLD:
+#         print("Retrieval guardrail: REFUSED")
+#         print("LLM call: SKIPPED")
+
+#         return REFUSAL_MESSAGE, []
+
+#     print("Retrieval guardrail: PASSED")
+#     print("LLM call: EXECUTING")
+
+#     prompt = build_prompt(question, retrieved_chunks)
+
+#     answer = generate_answer(prompt)
+
+#     answer, sources = validate_citations(answer, retrieved_chunks)
+
+#     return answer, sources
+
+
+def answer_question(
+    question, chunks, top_k=TOP_K, search_mode=SEARCH_MODE, keyword_index=None
+):
+
+    if search_mode not in {"vector", "keyword", "hybrid"}:
+        raise ValueError(f"Invalid search mode: {search_mode}")
 
     query_embedding = generate_query_embedding(question)
 
-    retrieved_chunks = retrieve_chunks(chunks, query_embedding, top_k=top_k)
+    # Always use the original vector ranking for the guardrail
+    vector_results = retrieve_chunks(chunks, query_embedding, top_k=top_k)
 
-    top_score = retrieved_chunks[0]["score"] if retrieved_chunks else 0.0
+    top_score = vector_results[0]["score"] if vector_results else 0.0
 
-    print(f"\nTop similarity score: {top_score:.4f}")
+    print(f"\nSearch mode: {search_mode}")
+    print(f"Top similarity score: {top_score:.4f}")
     print(f"Similarity threshold: {SIMILARITY_THRESHOLD}")
 
-    if not retrieved_chunks or top_score < SIMILARITY_THRESHOLD:
+    if not vector_results or top_score < SIMILARITY_THRESHOLD:
         print("Retrieval guardrail: REFUSED")
         print("LLM call: SKIPPED")
 
         return REFUSAL_MESSAGE, []
 
     print("Retrieval guardrail: PASSED")
+
+    if search_mode == "vector":
+        retrieved_chunks = vector_results
+
+    else:
+        if keyword_index is None:
+            keyword_index = build_keyword_index(chunks)
+
+        if search_mode == "keyword":
+            retrieved_chunks = keyword_search(
+                question, chunks, keyword_index, top_k=top_k
+            )
+
+            retrieved_chunks = [
+                chunk for chunk in retrieved_chunks if chunk["keyword_score"] > 0
+            ]
+
+            # Preserve cosine scores for citation metadata
+            for chunk in retrieved_chunks:
+                chunk["score"] = cosine_similarity(query_embedding, chunk["embedding"])
+
+        else:
+            retrieved_chunks = hybrid_search(
+                question, chunks, query_embedding, keyword_index, top_k=top_k
+            )
+
+    if not retrieved_chunks:
+        print("No retrieval results")
+        print("LLM call: SKIPPED")
+
+        return REFUSAL_MESSAGE, []
+
+    print("Retrieved chunks:", len(retrieved_chunks))
     print("LLM call: EXECUTING")
 
     prompt = build_prompt(question, retrieved_chunks)
 
     answer = generate_answer(prompt)
 
-    answer, sources = validate_citations(answer, retrieved_chunks)
-
-    return answer, sources
+    return validate_citations(answer, retrieved_chunks)
 
 
 if __name__ == "__main__":
     file_path = Path(__file__).parent / "data" / "sample.pdf"
 
     chunks = load_or_create_embeddings(file_path)
+
+    keyword_index = build_keyword_index(chunks)
 
     print("\nAI Knowledge Assistant")
     print("Document:", file_path.name)
@@ -492,7 +563,8 @@ if __name__ == "__main__":
             print("Question cannot be empty.")
             continue
 
-        answer, sources = answer_question(question, chunks)
+        # answer, sources = answer_question(question, chunks)
+        answer, sources = answer_question(question, chunks, keyword_index=keyword_index)
 
         print("\nAnswer:\n")
         print(answer)
