@@ -1,0 +1,261 @@
+{
+    "document_hint": "Attention Is All You Need \u2014 Transformer neural network architecture",
+    "similarity_threshold": 0.65,
+    "question_results": [
+        {
+            "id": "q011",
+            "answerable": true,
+            "original": {
+                "query": "How many identical blocks process the input sequence?",
+                "top_score": 0.7144955389523061,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    6,
+                    6,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 554.4711999827996
+            },
+            "rewrite_v1": {
+                "query": "number of identical blocks processing input sequence",
+                "top_score": 0.6352767953718165,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    2,
+                    5,
+                    9,
+                    2,
+                    6
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1230.5954000039492,
+                "rewrite_latency_ms": 669.3726000085007
+            },
+            "rewrite_v2": {
+                "query": "How many identical encoder and decoder blocks comprise the Transformer architecture in \"Attention Is All You Need\"?",
+                "top_score": 0.7543397452407522,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    5,
+                    3,
+                    5,
+                    5
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 702.0934999745805,
+                "rewrite_latency_ms": 961.3123000017367
+            }
+        },
+        {
+            "id": "q013",
+            "answerable": true,
+            "original": {
+                "query": "How does the proposed network avoid sequential processing through recurrent connections?",
+                "top_score": 0.7347342960245751,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    6,
+                    6,
+                    2,
+                    7,
+                    1
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 528.7359000067227
+            },
+            "rewrite_v1": {
+                "query": "mechanism to avoid sequential processing in neural networks with recurrent connections",
+                "top_score": 0.7534053914240451,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    11,
+                    6,
+                    2,
+                    2,
+                    11
+                ],
+                "first_correct_rank": 3,
+                "reciprocal_rank": 0.3333333333333333,
+                "latency_ms": 1415.0612999801524,
+                "rewrite_latency_ms": 865.9428999817465
+            },
+            "rewrite_v2": {
+                "query": "How does the Transformer neural network architecture avoid sequential processing through recurrent connections?",
+                "top_score": 0.7633087721992954,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    1,
+                    2,
+                    2,
+                    2,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 557.7181999979075,
+                "rewrite_latency_ms": 725.096800015308
+            }
+        },
+        {
+            "id": "q014",
+            "answerable": true,
+            "original": {
+                "query": "How does the output-generating component access information produced by the input-processing component?",
+                "top_score": 0.6527039862284603,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    5,
+                    6,
+                    7
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 554.4088000024203
+            },
+            "rewrite_v1": {
+                "query": "Mechanism for output-generating component to access information produced by input-processing component",
+                "top_score": 0.642923976735177,
+                "guardrail_passed": false,
+                "retrieved_pages": [
+                    2,
+                    2,
+                    5,
+                    2,
+                    1
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1554.0813999832608,
+                "rewrite_latency_ms": 1010.8478000038303
+            },
+            "rewrite_v2": {
+                "query": "How does the Transformer decoder access information produced by the encoder?",
+                "top_score": 0.7769166267906775,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    5,
+                    3,
+                    5,
+                    5,
+                    2
+                ],
+                "first_correct_rank": 2,
+                "reciprocal_rank": 0.5,
+                "latency_ms": 583.6419999832287,
+                "rewrite_latency_ms": 686.71350000659
+            }
+        },
+        {
+            "id": "q015",
+            "answerable": true,
+            "original": {
+                "query": "What is the value of dmodel?",
+                "top_score": 0.6598296636689696,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    5,
+                    3,
+                    3,
+                    6,
+                    4
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 537.3975000111386
+            },
+            "rewrite_v1": {
+                "query": "value of d_model in transformer architecture",
+                "top_score": 0.7351133527611198,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    2,
+                    3
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 1283.8249999913387,
+                "rewrite_latency_ms": 740.2834999957122
+            },
+            "rewrite_v2": {
+                "query": "What is the dimension of the model representations, denoted as $d_{model}$, in the Transformer architecture?",
+                "top_score": 0.7405940817214224,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    3,
+                    5,
+                    2,
+                    3,
+                    2
+                ],
+                "first_correct_rank": 1,
+                "reciprocal_rank": 1.0,
+                "latency_ms": 549.5211999805178,
+                "rewrite_latency_ms": 809.7440999990795
+            }
+        },
+        {
+            "id": "q018",
+            "answerable": false,
+            "original": {
+                "query": "How much does it cost to train the Transformer in US dollars?",
+                "top_score": 0.7477608659030281,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    2,
+                    4
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 541.3277999905404
+            },
+            "rewrite_v1": {
+                "query": "cost to train original Transformer model in US dollars",
+                "top_score": 0.7472834344279455,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    8,
+                    1,
+                    2
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 1258.700600010343,
+                "rewrite_latency_ms": 725.3652999934275
+            },
+            "rewrite_v2": {
+                "query": "What was the training cost in US dollars for the Transformer model described in Attention Is All You Need?",
+                "top_score": 0.7521035046304573,
+                "guardrail_passed": true,
+                "retrieved_pages": [
+                    8,
+                    8,
+                    7,
+                    2,
+                    8
+                ],
+                "first_correct_rank": null,
+                "reciprocal_rank": 0.0,
+                "latency_ms": 561.7398000031244,
+                "rewrite_latency_ms": 1140.289099974325
+            }
+        }
+    ]
+}
