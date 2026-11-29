@@ -1,0 +1,82 @@
+[
+    {
+        "id": "q001",
+        "question": "How many layers are in the Transformer encoder?",
+        "gold_answer": "6 identical layers",
+        "gold_pages": [2],
+        "answerable": true,
+        "category": "factual"
+    },
+    {
+        "id": "q002",
+        "question": "What is the model dimension used in the Transformer?",
+        "gold_answer": "512",
+        "gold_pages": [3],
+        "answerable": true,
+        "category": "factual"
+    },
+    {
+        "id": "q003",
+        "question": "What BLEU score did the Transformer achieve on English-to-German translation?",
+        "gold_answer": "28.4 BLEU",
+        "gold_pages": [1, 8],
+        "answerable": true,
+        "category": "factual"
+    },
+    {
+        "id": "q004",
+        "question": "What BLEU score was achieved on English-to-French translation?",
+        "gold_answer": "41.0 BLEU",
+        "gold_pages": [1],
+        "answerable": true,
+        "category": "factual"
+    },
+    {
+        "id": "q005",
+        "question": "Which mechanism allows the model to operate without recurrence or convolutions?",
+        "gold_answer": "Attention mechanisms",
+        "gold_pages": [1],
+        "answerable": true,
+        "category": "paraphrased"
+    },
+    {
+        "id": "q006",
+        "question": "What additional sub-layer does the Transformer decoder contain compared to the encoder?",
+        "gold_answer": "Multi-head attention over the output of the encoder stack",
+        "gold_pages": [3],
+        "answerable": true,
+        "category": "conceptual"
+    },
+    {
+        "id": "q007",
+        "question": "How long did the Transformer train to achieve a BLEU score of 41.0?",
+        "gold_answer": "3.5 days on eight GPUs",
+        "gold_pages": [1],
+        "answerable": true,
+        "category": "factual"
+    },
+    {
+        "id": "q008",
+        "question": "What is the architecture of GPT-4?",
+        "gold_answer": null,
+        "gold_pages": [],
+        "answerable": false,
+        "category": "related_unanswerable"
+    },
+    {
+        "id": "q009",
+        "question": "How do I prepare chicken biryani?",
+        "gold_answer": null,
+        "gold_pages": [],
+        "answerable": false,
+        "category": "unrelated"
+    },
+    {
+        "id": "q010",
+        "question": "What is the current price of the Gemini API?",
+        "gold_answer": null,
+        "gold_pages": [],
+        "answerable": false,
+        "category": "unrelated"
+    }
+]
