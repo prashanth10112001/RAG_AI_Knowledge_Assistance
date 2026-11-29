@@ -17,6 +17,8 @@ from google.genai import errors
 
 import numpy as np
 
+import re
+
 
 load_dotenv(Path(__file__).parent / ".env")
 
@@ -24,6 +26,8 @@ EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMENSIONS = 768
 
 GENERATION_MODEL = "gemini-3.5-flash-lite"
+
+REFUSAL_MESSAGE = "I couldn't find this in your documents."
 
 
 def extract_text(file_path):
@@ -287,6 +291,52 @@ def generate_answer(prompt, max_retries=3):
             time.sleep(delay)
 
 
+def validate_citations(answer, retrieved_chunks):
+
+    if answer.strip() == REFUSAL_MESSAGE:
+        return answer, []
+
+    cited_numbers = {int(number) for number in re.findall(r"\[(\d+)\]", answer)}
+
+    valid_citations = {
+        number for number in cited_numbers if 1 <= number <= len(retrieved_chunks)
+    }
+
+    invalid_citations = cited_numbers - valid_citations
+
+    if invalid_citations:
+        print("Invalid citations:", invalid_citations)
+
+        answer = re.sub(
+            r"\[(\d+)\]",
+            lambda match: (
+                match.group(0) if int(match.group(1)) in valid_citations else ""
+            ),
+            answer,
+        )
+
+    if not valid_citations:
+        return REFUSAL_MESSAGE, []
+
+    sources = []
+
+    for number in sorted(valid_citations):
+        chunk = retrieved_chunks[number - 1]
+
+        sources.append(
+            {
+                "citation": number,
+                "filename": chunk["filename"],
+                "page": chunk["page"],
+                "chunk_index": chunk["chunk_index"],
+                "text": chunk["text"],
+                "score": chunk["score"],
+            }
+        )
+
+    return answer, sources
+
+
 if __name__ == "__main__":
     file_path = Path(__file__).parent / "data" / "sample.pdf"
 
@@ -302,5 +352,17 @@ if __name__ == "__main__":
 
     answer = generate_answer(prompt)
 
+    answer, sources = validate_citations(answer, retrieved_chunks)
+
     print("\nAnswer:\n")
     print(answer)
+
+    print("\nSources:")
+
+    for source in sources:
+        print(f"\n[{source['citation']}]")
+        print(f"Filename: {source['filename']}")
+        print(f"Page: {source['page']}")
+        print(f"Chunk index: {source['chunk_index']}")
+        print(f"Similarity: {source['score']:.4f}")
+        print(f"Text: {source['text']}")
