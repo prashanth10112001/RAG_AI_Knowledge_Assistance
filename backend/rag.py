@@ -67,7 +67,7 @@ def chunk_documents(pages, chunk_size=800, chunk_overlap=100):
     return chunks
 
 
-def embed_with_retry(client, texts, max_retries=5):
+def embed_with_retry(client, texts, task_type="RETRIEVAL_DOCUMENT", max_retries=5):
 
     for attempt in range(max_retries + 1):
         try:
@@ -75,7 +75,7 @@ def embed_with_retry(client, texts, max_retries=5):
                 model=EMBEDDING_MODEL,
                 contents=texts,
                 config=types.EmbedContentConfig(
-                    task_type="RETRIEVAL_DOCUMENT",
+                    task_type=task_type,
                     output_dimensionality=EMBEDDING_DIMENSIONS,
                 ),
             )
@@ -169,13 +169,29 @@ def load_or_create_embeddings(file_path, chunk_size=800, chunk_overlap=100):
     return chunks
 
 
+def generate_query_embedding(question):
+
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+    response = embed_with_retry(client, [question], task_type="RETRIEVAL_QUERY")
+
+    embedding = response.embeddings[0].values
+
+    assert len(embedding) == EMBEDDING_DIMENSIONS
+
+    return embedding
+
+
 if __name__ == "__main__":
     file_path = Path(__file__).parent / "data" / "sample.pdf"
 
     chunks = load_or_create_embeddings(file_path)
 
-    print("Total chunks:", len(chunks))
-    print("Embedding dimensions:", len(chunks[0]["embedding"]))
-    print("Filename:", chunks[0]["filename"])
-    print("Page:", chunks[0]["page"])
-    print("Sample vector:", chunks[0]["embedding"][:5])
+    question = input("Enter your question: ").strip()
+
+    query_embedding = generate_query_embedding(question)
+
+    print("\nTotal document chunks:", len(chunks))
+    print("Document dimensions:", len(chunks[0]["embedding"]))
+    print("Query dimensions:", len(query_embedding))
+    print("Sample query vector:", query_embedding[:5])
