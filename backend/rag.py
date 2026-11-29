@@ -142,7 +142,12 @@ def get_cache_key(file_path, chunk_size, chunk_overlap):
 
 def load_or_create_embeddings(file_path, chunk_size=800, chunk_overlap=100):
 
-    cache_path = file_path.parent / "embeddings.json"
+    # cache_path = file_path.parent / "embeddings.json"
+    cache_dir = file_path.parent / "embeddings"
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    cache_path = cache_dir / (f"{file_path.stem}_{chunk_size}_{chunk_overlap}.json")
 
     cache_key = get_cache_key(file_path, chunk_size, chunk_overlap)
 
