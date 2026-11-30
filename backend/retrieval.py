@@ -6,10 +6,14 @@ from database import get_connection
 
 from rag import (
     generate_query_embedding,
+    rewrite_query,
     EMBEDDING_DIMENSIONS,
     TOP_K,
     CANDIDATE_K,
     RRF_K,
+    SIMILARITY_THRESHOLD,
+    REWRITE_THRESHOLD,
+    QUERY_REWRITING_ENABLED,
 )
 
 import re
@@ -179,51 +183,255 @@ def keyword_search(question, top_k=TOP_K, document_id=None):
             return execute_search(cursor, relaxed_query)
 
 
-# if __name__ == "__main__":
-#     question = input("Enter your question: ").strip()
+def reciprocal_rank_fusion(rank_lists, k=RRF_K):
 
-#     if not question:
-#         raise ValueError("Question cannot be empty")
+    scores = {}
+    chunk_map = {}
 
-#     query_embedding = generate_query_embedding(question)
+    for ranked_chunks in rank_lists:
+        for rank, chunk in enumerate(ranked_chunks, start=1):
+            chunk_id = chunk["chunk_id"]
 
-#     results = vector_search(query_embedding)
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (k + rank)
 
-#     print("\nDatabase vector search results")
-#     print("Retrieved chunks:", len(results))
+            chunk_map.setdefault(chunk_id, {}).update(chunk)
 
-#     for rank, chunk in enumerate(results, start=1):
-#         print("\n" + "-" * 60)
+    ranked_ids = sorted(scores, key=lambda chunk_id: (-scores[chunk_id], chunk_id))
 
-#         print("Rank:", rank)
-#         print("Chunk ID:", chunk["chunk_id"])
-#         print("Document:", chunk["filename"])
-#         print("Page:", chunk["page"])
-#         print("Chunk index:", chunk["chunk_index"])
-#         print(f"Similarity: {chunk['score']:.4f}")
+    return [
+        {**chunk_map[chunk_id], "rrf_score": scores[chunk_id]}
+        for chunk_id in ranked_ids
+    ]
 
-#         print("\nContent:")
-#         print(chunk["text"])
+
+def populate_missing_vector_scores(chunks, query_embedding):
+
+    missing_ids = [chunk["chunk_id"] for chunk in chunks if "score" not in chunk]
+
+    if not missing_ids:
+        return chunks
+
+    query_vector = np.asarray(query_embedding, dtype=np.float32)
+
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    id AS chunk_id,
+                    1 - (embedding <=> %s) AS score
+                FROM chunks
+                WHERE id = ANY(%s);
+            """,
+                (query_vector, missing_ids),
+            )
+
+            rows = cursor.fetchall()
+
+    score_map = {row["chunk_id"]: row["score"] for row in rows}
+
+    for chunk in chunks:
+        if "score" not in chunk:
+            chunk_id = chunk["chunk_id"]
+
+            if chunk_id not in score_map:
+                raise RuntimeError(f"Missing chunk: {chunk_id}")
+
+            chunk["score"] = score_map[chunk_id]
+
+    return chunks
+
+
+def hybrid_search(
+    question, query_embedding, top_k=TOP_K, document_id=None, vector_results=None
+):
+
+    if top_k <= 0:
+        raise ValueError("top_k must be positive")
+
+    candidate_k = max(CANDIDATE_K, top_k)
+
+    if vector_results is None:
+        vector_results = vector_search(
+            query_embedding, top_k=candidate_k, document_id=document_id
+        )
+
+    keyword_results = keyword_search(
+        question, top_k=candidate_k, document_id=document_id
+    )
+
+    keyword_results = [chunk for chunk in keyword_results if chunk["keyword_score"] > 0]
+
+    print("Vector candidates:", len(vector_results))
+
+    print("Keyword candidates:", len(keyword_results))
+
+    fused_results = reciprocal_rank_fusion([vector_results, keyword_results])
+
+    print("Unique fused candidates:", len(fused_results))
+
+    final_results = fused_results[:top_k]
+
+    return populate_missing_vector_scores(final_results, query_embedding)
+
+
+def select_search_query(
+    question,
+    document_id=None,
+    document_hint="",
+    rewriting_enabled=QUERY_REWRITING_ENABLED,
+    similarity_threshold=SIMILARITY_THRESHOLD,
+    candidate_k=CANDIDATE_K,
+):
+
+    query_embedding = generate_query_embedding(question)
+
+    vector_results = vector_search(
+        query_embedding, top_k=candidate_k, document_id=document_id
+    )
+
+    original_score = vector_results[0]["score"] if vector_results else 0.0
+
+    print(f"Original similarity: {original_score:.4f}")
+
+    if (
+        not rewriting_enabled
+        or not vector_results
+        or original_score >= REWRITE_THRESHOLD
+    ):
+        print("Query rewriting: SKIPPED")
+
+        return (question, query_embedding, vector_results)
+
+    print("Query rewriting: EXECUTING")
+
+    rewritten = rewrite_query(question, document_hint=document_hint)
+
+    print("Rewritten query:", rewritten)
+
+    if rewritten == question:
+        print("Query unchanged")
+
+        return (question, query_embedding, vector_results)
+
+    try:
+        rewritten_embedding = generate_query_embedding(rewritten)
+
+        rewritten_results = vector_search(
+            rewritten_embedding, top_k=candidate_k, document_id=document_id
+        )
+
+        rewritten_score = rewritten_results[0]["score"] if rewritten_results else 0.0
+
+        print(f"Rewritten similarity: {rewritten_score:.4f}")
+
+        if (
+            rewritten_results
+            and rewritten_score > original_score
+            and rewritten_score >= similarity_threshold
+        ):
+            print("Query rewriting: ACCEPTED")
+
+            return (rewritten, rewritten_embedding, rewritten_results)
+
+    except Exception as error:
+        print("Rewritten retrieval failed:", error)
+
+    print("Query rewriting: ORIGINAL QUERY RETAINED")
+
+    return (question, query_embedding, vector_results)
+
+
+def retrieve_with_guardrail(
+    question,
+    top_k=TOP_K,
+    document_id=None,
+    document_hint="",
+    rewriting_enabled=QUERY_REWRITING_ENABLED,
+    similarity_threshold=SIMILARITY_THRESHOLD,
+):
+
+    if top_k <= 0:
+        raise ValueError("top_k must be positive")
+
+    question = question.strip()
+
+    if not question:
+        raise ValueError("Question cannot be empty")
+
+    search_query, query_embedding, vector_results = select_search_query(
+        question,
+        document_id=document_id,
+        document_hint=document_hint,
+        rewriting_enabled=rewriting_enabled,
+        similarity_threshold=similarity_threshold,
+        candidate_k=max(CANDIDATE_K, top_k),
+    )
+
+    top_score = vector_results[0]["score"] if vector_results else 0.0
+
+    print("\nSelected search query:", search_query)
+
+    print(f"Top vector similarity: {top_score:.4f}")
+
+    print(f"Similarity threshold: {similarity_threshold:.4f}")
+
+    if not vector_results or top_score < similarity_threshold:
+        print("Similarity guardrail: REFUSED")
+
+        print("Hybrid retrieval: SKIPPED")
+
+        return []
+
+    print("Similarity guardrail: PASSED")
+
+    results = hybrid_search(
+        search_query,
+        query_embedding,
+        top_k=top_k,
+        document_id=document_id,
+        vector_results=vector_results,
+    )
+
+    return results
 
 
 if __name__ == "__main__":
-    question = input("Enter your keyword query: ").strip()
+    question = input("Enter your question: ").strip()
 
-    results = keyword_search(question)
+    document_hint = (
+        "Attention Is All You Need — Transformer neural network architecture"
+    )
 
-    print("\nDatabase keyword search results")
-    print("Retrieved chunks:", len(results))
+    results = retrieve_with_guardrail(question, document_hint=document_hint)
 
-    for rank, chunk in enumerate(results, start=1):
-        print("\n" + "-" * 60)
+    if not results:
+        print("\nNo sufficient retrieval results.")
 
-        print("Rank:", rank)
-        print("Chunk ID:", chunk["chunk_id"])
-        print("Document:", chunk["filename"])
-        print("Page:", chunk["page"])
-        print("Chunk index:", chunk["chunk_index"])
+    else:
+        print("\nGuarded hybrid search results")
 
-        print(f"Keyword score: {chunk['keyword_score']:.6f}")
+        print("Retrieved chunks:", len(results))
 
-        print("\nContent:")
-        print(chunk["text"])
+        for rank, chunk in enumerate(results, start=1):
+            print("\n" + "-" * 60)
+
+            print("Rank:", rank)
+
+            print("Chunk ID:", chunk["chunk_id"])
+
+            print("Document:", chunk["filename"])
+
+            print("Page:", chunk["page"])
+
+            print("Chunk index:", chunk["chunk_index"])
+
+            print(f"Cosine similarity: {chunk['score']:.6f}")
+
+            print(f"Keyword score: {chunk.get('keyword_score', 0.0):.6f}")
+
+            print(f"RRF score: {chunk['rrf_score']:.6f}")
+
+            print("\nContent:")
+
+            print(chunk["text"])
