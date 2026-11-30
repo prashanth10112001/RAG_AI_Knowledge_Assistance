@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 from app.services.document_parser import DocumentParser
 
-from rag import extract_text
+from legacy.rag import extract_text
 
 
 PDF_PATH = ROOT_DIR / "backend" / "data" / "sample.pdf"

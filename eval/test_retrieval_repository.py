@@ -21,9 +21,9 @@ from app.repositories.document_repository import DocumentRepository
 
 from app.repositories.retrieval_repository import RetrievalRepository
 
-from rag import generate_query_embedding
+from legacy.rag import generate_query_embedding
 
-from retrieval import (
+from legacy.retrieval import (
     vector_search as raw_vector_search,
     keyword_search as raw_keyword_search,
     populate_missing_vector_scores as raw_populate_scores,

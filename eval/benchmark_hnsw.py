@@ -13,9 +13,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 
-from database import get_connection
+from legacy.database import get_connection
 
-from rag import generate_query_embedding, TOP_K, CANDIDATE_K
+from legacy.rag import generate_query_embedding, TOP_K, CANDIDATE_K
 
 
 DATASET_PATH = ROOT_DIR / "eval" / "dataset_v2.json"

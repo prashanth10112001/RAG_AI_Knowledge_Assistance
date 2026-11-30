@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from pgvector.psycopg import register_vector
 
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 
 load_dotenv(ROOT_DIR / ".env")
 

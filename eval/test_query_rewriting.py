@@ -5,7 +5,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
-from rag import rewrite_query
+from legacy.rag import rewrite_query
 
 
 if __name__ == "__main__":

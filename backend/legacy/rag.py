@@ -22,7 +22,7 @@ import re
 from rank_bm25 import BM25Okapi
 
 
-load_dotenv(Path(__file__).parent / ".env")
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMENSIONS = 768
@@ -816,7 +816,7 @@ def answer_question(
 
 
 if __name__ == "__main__":
-    file_path = Path(__file__).parent / "data" / "sample.pdf"
+    file_path = Path(__file__).resolve().parents[1] / "data" / "sample.pdf"
 
     chunks = load_or_create_embeddings(file_path)
 

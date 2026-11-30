@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 
-from rag import (
+from legacy.rag import (
     load_or_create_embeddings,
     generate_query_embedding,
     retrieve_chunks,
@@ -22,7 +22,7 @@ from rag import (
     SIMILARITY_THRESHOLD,
 )
 
-from retrieval import vector_search, hybrid_search as database_hybrid_search
+from legacy.retrieval import vector_search, hybrid_search as database_hybrid_search
 
 
 DATASET_PATH = ROOT_DIR / "eval" / "dataset_v2.json"

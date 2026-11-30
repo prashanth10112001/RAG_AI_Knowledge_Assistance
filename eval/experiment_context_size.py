@@ -7,7 +7,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
-from rag import build_prompt, generate_answer, validate_citations, REFUSAL_MESSAGE
+from legacy.rag import build_prompt, generate_answer, validate_citations, REFUSAL_MESSAGE
 
 
 def get_manual_score(prompt):

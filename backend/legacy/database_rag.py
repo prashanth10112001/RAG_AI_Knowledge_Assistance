@@ -1,6 +1,6 @@
 import time
 
-from rag import (
+from .rag import (
     build_prompt,
     generate_answer,
     validate_citations,
@@ -10,7 +10,7 @@ from rag import (
     QUERY_REWRITING_ENABLED,
 )
 
-from retrieval import retrieve_with_guardrail
+from .retrieval import retrieve_with_guardrail
 
 
 def answer_question(

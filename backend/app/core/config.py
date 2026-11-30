@@ -55,6 +55,18 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr = Field(min_length=1)
 
+    gemini_timeout_ms: int = Field(default=60000, gt=0)
+
+    embedding_batch_size: int = Field(default=20, gt=0)
+
+    embedding_max_retries: int = Field(default=5, ge=0)
+
+    generation_max_retries: int = Field(default=3, ge=0)
+
+    retry_initial_delay: float = Field(default=10.0, gt=0)
+
+    retry_max_delay: float = Field(default=60.0, gt=0)
+
     embedding_model: str = "gemini-embedding-001"
 
     embedding_dimensions: int = Field(default=768, gt=0)
@@ -116,6 +128,11 @@ class Settings(BaseSettings):
         if self.hnsw_ef_search < self.candidate_k:
             raise ValueError(
                 "hnsw_ef_search must be greater than or equal to candidate_k"
+            )
+
+        if self.retry_initial_delay > self.retry_max_delay:
+            raise ValueError(
+                "retry_initial_delay must be less than or equal to retry_max_delay"
             )
 
         return self

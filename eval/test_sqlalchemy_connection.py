@@ -18,7 +18,7 @@ from app.core.config import settings
 
 from app.db.session import engine, SessionLocal
 
-from database import get_connection
+from legacy.database import get_connection
 
 
 def test_connection():

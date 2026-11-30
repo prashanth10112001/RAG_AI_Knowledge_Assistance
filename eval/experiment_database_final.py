@@ -11,9 +11,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 
-from database_rag import answer_question
+from legacy.database_rag import answer_question
 
-from rag import (
+from legacy.rag import (
     TOP_K,
     CANDIDATE_K,
     RRF_K,

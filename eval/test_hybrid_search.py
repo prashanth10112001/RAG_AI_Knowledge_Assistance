@@ -5,7 +5,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
-from rag import (
+from legacy.rag import (
     load_or_create_embeddings,
     generate_query_embedding,
     build_keyword_index,

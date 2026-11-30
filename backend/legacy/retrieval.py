@@ -2,9 +2,9 @@ import numpy as np
 
 from psycopg.rows import dict_row
 
-from database import get_connection
+from .database import get_connection
 
-from rag import (
+from .rag import (
     generate_query_embedding,
     rewrite_query,
     EMBEDDING_DIMENSIONS,

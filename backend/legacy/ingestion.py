@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
-from database import get_connection
+from .database import get_connection
 
-from rag import (
+from .rag import (
     load_or_create_embeddings,
     CHUNK_SIZE,
     CHUNK_OVERLAP,
@@ -164,6 +164,6 @@ def ingest_document(file_path):
 
 
 if __name__ == "__main__":
-    file_path = Path(__file__).resolve().parent / "data" / "sample.pdf"
+    file_path = Path(__file__).resolve().parents[1] / "data" / "sample.pdf"
 
     ingest_document(file_path)

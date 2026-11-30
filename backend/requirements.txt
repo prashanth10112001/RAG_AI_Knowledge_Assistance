@@ -1,0 +1,26 @@
+
+# AI provider integration
+google-genai==3.6.1
+
+# Document processing
+PyMuPDF==2.2
+langchain-text-splitters==1.2.0
+
+# Numerical operations
+numpy==2.5.5
+
+# Application configuration
+python-dotenv==1.2.4
+pydantic==2.14.4
+pydantic-settings==2.16.3
+
+# Database and vector storage
+psycopg[binary]==3.3.9
+pgvector==0.5.1
+SQLAlchemy==2.0.58
+
+# Database migrations
+alembic==1.20.1
+
+# Historical retrieval and evaluation
+rank-bm25==0.2.2
