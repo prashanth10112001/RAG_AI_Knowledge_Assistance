@@ -22,7 +22,9 @@ class Document(Base):
         UniqueConstraint("file_hash", name="documents_file_hash_key"),
         CheckConstraint("total_pages > 0", name="documents_total_pages_check"),
         CheckConstraint("chunk_size > 0", name="documents_chunk_size_check"),
-        CheckConstraint("chunk_overlap >= 0 AND chunk_overlap < chunk_size"),
+        CheckConstraint(
+            "chunk_overlap >= 0 AND chunk_overlap < chunk_size", name="documents_check"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(

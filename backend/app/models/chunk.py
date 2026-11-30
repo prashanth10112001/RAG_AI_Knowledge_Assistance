@@ -58,7 +58,7 @@ class Chunk(Base):
 
     document_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("documents.id", ondelete="CASCADE"),
+        ForeignKey("documents.id", name="chunks_document_id_fkey", ondelete="CASCADE"),
         nullable=False,
     )
 

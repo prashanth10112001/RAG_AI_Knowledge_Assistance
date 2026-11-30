@@ -10,3 +10,5 @@ python -m pip install pydantic-settings
 
 python -m pip install "SQLAlchemy>=2.0,<2.1"
 
+python -m pip install "alembic>=1.14,<2"
+
