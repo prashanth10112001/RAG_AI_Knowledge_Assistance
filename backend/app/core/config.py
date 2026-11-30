@@ -20,12 +20,18 @@ class Settings(BaseSettings):
     )
 
     # Application configuration
-
     app_name: str = "AI Knowledge Assistant"
+
+    app_description: str = "Document-grounded AI assistant powered by RAG"
+
+    app_version: str = "0.1.0"
 
     app_env: str = "development"
 
     debug: bool = False
+
+    # API documentation configuration
+    api_docs_enabled: bool = True
 
     # Database configuration
 
