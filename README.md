@@ -8,3 +8,5 @@ python -m pip install rank-bm25
 
 python -m pip install pydantic-settings
 
+python -m pip install "SQLAlchemy>=2.0,<2.1"
+
