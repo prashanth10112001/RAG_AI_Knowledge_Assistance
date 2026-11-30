@@ -1,0 +1,114 @@
+from pathlib import Path
+
+from pydantic import Field, SecretStr, model_validator
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+ROOT_DIR = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(ROOT_DIR / ".env", BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    # Application configuration
+
+    app_name: str = "AI Knowledge Assistant"
+
+    app_env: str = "development"
+
+    debug: bool = False
+
+    # Database configuration
+
+    db_host: str = "127.0.0.1"
+
+    db_port: int = Field(default=5432, ge=1, le=65535)
+
+    db_name: str = "rag_db"
+
+    db_user: str = "rag_user"
+
+    postgres_password: SecretStr = Field(min_length=1)
+
+    db_connect_timeout: int = Field(default=5, gt=0)
+
+    # Gemini configuration
+
+    gemini_api_key: SecretStr = Field(min_length=1)
+
+    embedding_model: str = "gemini-embedding-001"
+
+    embedding_dimensions: int = Field(default=768, gt=0)
+
+    generation_model: str = "gemini-3.5-flash-lite"
+
+    generation_temperature: float = Field(default=0.2, ge=0, le=2)
+
+    generation_max_output_tokens: int = Field(default=2048, gt=0)
+
+    # Document processing configuration
+
+    chunk_size: int = Field(default=500, gt=0)
+
+    chunk_overlap: int = Field(default=100, ge=0)
+
+    # Retrieval configuration
+
+    top_k: int = Field(default=5, gt=0)
+
+    candidate_k: int = Field(default=10, gt=0)
+
+    rrf_k: int = Field(default=60, gt=0)
+
+    similarity_threshold: float = Field(default=0.65, ge=0, le=1)
+
+    query_rewriting_enabled: bool = True
+
+    rewrite_threshold: float = Field(default=0.67, ge=0, le=1)
+
+    hnsw_ef_search: int = Field(default=40, ge=1, le=1000)
+
+    # File storage configuration
+
+    data_dir: Path = BACKEND_DIR / "data"
+
+    # Cross-field validation
+
+    @model_validator(mode="after")
+    def validate_configuration(self):
+
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("chunk_overlap must be less than chunk_size")
+
+        if self.candidate_k < self.top_k:
+            raise ValueError("candidate_k must be greater than or equal to top_k")
+
+        if self.rewrite_threshold < self.similarity_threshold:
+            raise ValueError(
+                "rewrite_threshold must be greater "
+                "than or equal to similarity_threshold"
+            )
+
+        if self.embedding_dimensions != 768:
+            raise ValueError(
+                "Embedding dimensions must match the existing VECTOR(768) schema"
+            )
+
+        if self.hnsw_ef_search < self.candidate_k:
+            raise ValueError(
+                "hnsw_ef_search must be greater than or equal to candidate_k"
+            )
+
+        return self
+
+
+settings = Settings()
