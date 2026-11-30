@@ -46,3 +46,22 @@ CREATE TABLE IF NOT EXISTS chunks (
 
     UNIQUE (document_id, page_number, chunk_index)
 );
+
+CREATE INDEX IF NOT EXISTS idx_chunks_embedding_hnsw
+ON chunks
+USING hnsw (embedding vector_cosine_ops)
+WITH (
+    m = 16,
+    ef_construction = 64
+);
+
+ALTER TABLE chunks
+ADD COLUMN IF NOT EXISTS search_vector TSVECTOR
+GENERATED ALWAYS AS (
+    to_tsvector('english', content)
+) STORED;
+
+
+CREATE INDEX IF NOT EXISTS idx_chunks_search_vector
+ON chunks
+USING GIN (search_vector);
