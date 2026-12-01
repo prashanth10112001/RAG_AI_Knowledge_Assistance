@@ -28,3 +28,9 @@ rank-bm25==0.2.2
 # HTTP application
 fastapi==0.165.0
 uvicorn==0.55.0
+
+# Authentication and security
+pwdlib==0.4.2
+argon2-cffi==25.1.0
+PyJWT==2.15.1
+email-validator==2.4.0

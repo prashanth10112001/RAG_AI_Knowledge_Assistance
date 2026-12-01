@@ -170,7 +170,31 @@ VALIDATION_MESSAGES = {
     "string_too_short": ("Value does not meet validation requirements"),
     "string_too_long": ("Value exceeds the allowed length"),
     "json_invalid": "Invalid JSON",
+    "extra_forbidden": "Unexpected field",
+    "value_error": "Invalid value",
+    "greater_than": "Value must exceed the minimum allowed",
 }
+
+
+def get_validation_message(item: dict) -> str:
+
+    error_type = item["type"]
+
+    context = item.get("ctx") or {}
+
+    if error_type in ("too_short", "string_too_short"):
+        min_length = context.get("min_length")
+
+        if type(min_length) is int:
+            return f"Value must contain at least {min_length} characters"
+
+    if error_type in ("too_long", "string_too_long"):
+        max_length = context.get("max_length")
+
+        if type(max_length) is int:
+            return f"Value must not exceed {max_length} characters"
+
+    return VALIDATION_MESSAGES.get(error_type, "Invalid value")
 
 
 async def validation_exception_handler(
@@ -185,7 +209,7 @@ async def validation_exception_handler(
         details.append(
             ValidationErrorDetail(
                 location=list(item["loc"]),
-                message=VALIDATION_MESSAGES.get(error_type, "Invalid value"),
+                message=get_validation_message(item),
                 type=error_type,
             )
         )

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.schemas.common import APIInfoResponse
 from app.schemas.error import ErrorResponse
+from app.api.v1.auth import router as auth_router
 
 
 api_router = APIRouter(
@@ -17,3 +18,6 @@ api_router = APIRouter(
 def api_info():
 
     return APIInfoResponse(api_version="v1", status="available")
+
+
+api_router.include_router(auth_router)

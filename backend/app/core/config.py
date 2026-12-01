@@ -4,6 +4,8 @@ from pydantic import Field, SecretStr, model_validator
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from typing import Literal
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -29,6 +31,20 @@ class Settings(BaseSettings):
     app_env: str = "development"
 
     debug: bool = False
+
+    # Authentication and security
+
+    jwt_secret_key: SecretStr = Field(min_length=32)
+
+    jwt_algorithm: Literal["HS256"] = "HS256"
+
+    jwt_issuer: str = "ai-knowledge-assistant"
+
+    jwt_audience: str = "ai-knowledge-assistant-api"
+
+    access_token_expire_minutes: int = Field(default=15, gt=0)
+
+    refresh_token_expire_days: int = Field(default=7, gt=0)
 
     # API documentation configuration
     api_docs_enabled: bool = True
