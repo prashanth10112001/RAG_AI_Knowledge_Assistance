@@ -23,12 +23,17 @@ QUESTION = "How many layers are in the Transformer encoder?"
 
 DOCUMENT_HINT = "Attention Is All You Need — Transformer neural network architecture"
 
+MOCK_WORKSPACE_ID = uuid4()
+
+MOCK_DOCUMENT_ID = uuid4()
+
 
 def create_context():
 
     return [
         {
             "chunk_id": 20,
+            "document_id": MOCK_DOCUMENT_ID,
             "filename": "sample.pdf",
             "page": 2,
             "chunk_index": 0,
@@ -38,6 +43,7 @@ def create_context():
         },
         {
             "chunk_id": 22,
+            "document_id": MOCK_DOCUMENT_ID,
             "filename": "sample.pdf",
             "page": 3,
             "chunk_index": 1,
@@ -59,6 +65,15 @@ def create_mock_service():
     service.generation_service = Mock()
 
     return service, gemini
+
+
+def assert_workspace_scope(service):
+
+    retrieval = service.retrieval_service.retrieve_with_guardrail
+
+    retrieval.assert_called_once()
+
+    assert retrieval.call_args.kwargs["workspace_id"] == MOCK_WORKSPACE_ID
 
 
 def test_dependency_composition():
@@ -102,7 +117,11 @@ def test_successful_answer():
     )
 
     with service:
-        answer, citations = service.answer_question(QUESTION)
+        answer, citations = service.answer_question(
+            QUESTION,
+            document_id=MOCK_DOCUMENT_ID,
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     assert answer == ("The encoder has six identical layers [1].")
 
@@ -114,12 +133,21 @@ def test_successful_answer():
 
     assert citations[0]["page"] == 2
 
+    assert citations[0]["chunk_index"] == context[0]["chunk_index"]
+
     assert citations[0]["text"] == context[0]["text"]
 
-    service.retrieval_service.retrieve_with_guardrail.assert_called_once()
+    assert citations[0]["score"] == context[0]["score"]
+
+    assert_workspace_scope(service)
+
+    retrieval_call = service.retrieval_service.retrieve_with_guardrail.call_args
+
+    assert retrieval_call.kwargs["document_id"] == MOCK_DOCUMENT_ID
 
     service.generation_service.generate_answer.assert_called_once_with(
-        QUESTION, context
+        QUESTION,
+        context,
     )
 
     gemini.embed.assert_not_called()
@@ -130,6 +158,10 @@ def test_successful_answer():
 
     print("Valid citations:", len(citations))
 
+    print("Workspace scope forwarded: VERIFIED")
+
+    print("Document scope forwarded: VERIFIED")
+
     print("Successful answer: PASSED")
 
 
@@ -137,18 +169,27 @@ def test_retrieval_refusal():
 
     print("\n3. Retrieval guardrail refusal")
 
-    service, _ = create_mock_service()
+    service, gemini = create_mock_service()
 
     service.retrieval_service.retrieve_with_guardrail.return_value = []
 
     with service:
-        answer, citations = service.answer_question("How do I prepare chicken biryani?")
+        answer, citations = service.answer_question(
+            "How do I prepare chicken biryani?",
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     assert answer == REFUSAL_MESSAGE
 
     assert citations == []
 
+    assert_workspace_scope(service)
+
     service.generation_service.generate_answer.assert_not_called()
+
+    gemini.embed.assert_not_called()
+
+    gemini.generate.assert_not_called()
 
     print("Answer:", answer)
 
@@ -163,18 +204,30 @@ def test_generation_refusal():
 
     service, _ = create_mock_service()
 
-    service.retrieval_service.retrieve_with_guardrail.return_value = create_context()
+    context = create_context()
+
+    question = "What is the training cost in USD?"
+
+    service.retrieval_service.retrieve_with_guardrail.return_value = context
 
     service.generation_service.generate_answer.return_value = REFUSAL_MESSAGE
 
     with service:
-        answer, citations = service.answer_question("What is the training cost in USD?")
+        answer, citations = service.answer_question(
+            question,
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     assert answer == REFUSAL_MESSAGE
 
     assert citations == []
 
-    service.generation_service.generate_answer.assert_called_once()
+    assert_workspace_scope(service)
+
+    service.generation_service.generate_answer.assert_called_once_with(
+        question,
+        context,
+    )
 
     print("Answer:", answer)
 
@@ -194,11 +247,16 @@ def test_invalid_citation_refusal():
     )
 
     with service:
-        answer, citations = service.answer_question(QUESTION)
+        answer, citations = service.answer_question(
+            QUESTION,
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     assert answer == REFUSAL_MESSAGE
 
     assert citations == []
+
+    assert_workspace_scope(service)
 
     print("Invalid generated citation rejected")
 
@@ -213,22 +271,46 @@ def test_grouped_citations():
 
     service, _ = create_mock_service()
 
-    service.retrieval_service.retrieve_with_guardrail.return_value = create_context()
+    context = create_context()
+
+    service.retrieval_service.retrieve_with_guardrail.return_value = context
 
     service.generation_service.generate_answer.return_value = (
         "The encoder has six layers and uses multi-head attention [1, 2]."
     )
 
     with service:
-        answer, citations = service.answer_question(QUESTION)
+        answer, citations = service.answer_question(
+            QUESTION,
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     assert "[1][2]" in answer
 
     assert [citation["citation"] for citation in citations] == [1, 2]
 
+    assert_workspace_scope(service)
+
+    for citation, source in zip(
+        citations,
+        context,
+        strict=True,
+    ):
+        assert citation["filename"] == source["filename"]
+
+        assert citation["page"] == source["page"]
+
+        assert citation["chunk_index"] == source["chunk_index"]
+
+        assert citation["text"] == source["text"]
+
+        assert citation["score"] == source["score"]
+
     print("Answer:", answer)
 
     print("Valid citations:", len(citations))
+
+    print("Citation metadata preserved: VERIFIED")
 
     print("Grouped citations: PASSED")
 
@@ -238,8 +320,6 @@ def test_parameter_forwarding():
     print("\n7. Retrieval parameter forwarding")
 
     service, _ = create_mock_service()
-
-    document_id = uuid4()
 
     context = create_context()
 
@@ -253,22 +333,31 @@ def test_parameter_forwarding():
         service.answer_question(
             QUESTION,
             top_k=3,
-            document_id=document_id,
+            document_id=MOCK_DOCUMENT_ID,
             document_hint=DOCUMENT_HINT,
             rewriting_enabled=False,
             similarity_threshold=0.70,
+            workspace_id=MOCK_WORKSPACE_ID,
         )
 
     service.retrieval_service.retrieve_with_guardrail.assert_called_once_with(
         QUESTION,
         top_k=3,
-        document_id=document_id,
+        document_id=MOCK_DOCUMENT_ID,
         document_hint=DOCUMENT_HINT,
         rewriting_enabled=False,
         similarity_threshold=0.70,
+        workspace_id=MOCK_WORKSPACE_ID,
+    )
+
+    service.generation_service.generate_answer.assert_called_once_with(
+        QUESTION,
+        context,
     )
 
     print("Top-K forwarded")
+
+    print("Workspace scope forwarded")
 
     print("Document scope forwarded")
 
@@ -292,6 +381,7 @@ def test_original_question_preserved():
     context = [
         {
             "chunk_id": 29,
+            "document_id": MOCK_DOCUMENT_ID,
             "filename": "sample.pdf",
             "page": 4,
             "chunk_index": 0,
@@ -308,16 +398,31 @@ def test_original_question_preserved():
 
     with service:
         answer, citations = service.answer_question(
-            f"  {question}  ", document_hint=DOCUMENT_HINT
+            f"  {question}  ",
+            document_hint=DOCUMENT_HINT,
+            workspace_id=MOCK_WORKSPACE_ID,
         )
 
+    service.retrieval_service.retrieve_with_guardrail.assert_called_once_with(
+        question,
+        top_k=settings.top_k,
+        document_id=None,
+        document_hint=DOCUMENT_HINT,
+        rewriting_enabled=settings.query_rewriting_enabled,
+        similarity_threshold=settings.similarity_threshold,
+        workspace_id=MOCK_WORKSPACE_ID,
+    )
+
     service.generation_service.generate_answer.assert_called_once_with(
-        question, context
+        question,
+        context,
     )
 
     assert "512" in answer
 
     assert len(citations) == 1
+
+    print("Original question passed to retrieval")
 
     print("Original question passed to generation")
 
@@ -338,14 +443,24 @@ def test_input_validation():
         (QUESTION, {"top_k": -1}),
         (QUESTION, {"top_k": 2.5}),
         (QUESTION, {"top_k": True}),
-        (QUESTION, {"similarity_threshold": -0.1}),
-        (QUESTION, {"similarity_threshold": 1.1}),
+        (
+            QUESTION,
+            {"similarity_threshold": -0.1},
+        ),
+        (
+            QUESTION,
+            {"similarity_threshold": 1.1},
+        ),
     ]
 
     with service:
         for question, kwargs in cases:
             try:
-                service.answer_question(question, **kwargs)
+                service.answer_question(
+                    question,
+                    workspace_id=MOCK_WORKSPACE_ID,
+                    **kwargs,
+                )
 
             except ValueError as error:
                 print("Rejected:", error)
@@ -380,7 +495,10 @@ def test_error_propagation():
 
     with service:
         try:
-            service.answer_question(QUESTION)
+            service.answer_question(
+                QUESTION,
+                workspace_id=MOCK_WORKSPACE_ID,
+            )
 
         except RuntimeError as error:
             assert str(error) == ("Simulated database failure")
@@ -389,6 +507,8 @@ def test_error_propagation():
 
         else:
             raise AssertionError("Retrieval error was suppressed")
+
+    assert_workspace_scope(service)
 
     service.generation_service.generate_answer.assert_not_called()
 
@@ -402,7 +522,10 @@ def test_error_propagation():
 
     with service:
         try:
-            service.answer_question(QUESTION)
+            service.answer_question(
+                QUESTION,
+                workspace_id=MOCK_WORKSPACE_ID,
+            )
 
         except RuntimeError as error:
             assert str(error) == ("Simulated Gemini failure")
@@ -411,6 +534,10 @@ def test_error_propagation():
 
         else:
             raise AssertionError("Generation error was suppressed")
+
+    assert_workspace_scope(service)
+
+    service.generation_service.generate_answer.assert_called_once()
 
     print("Operational error propagation: PASSED")
 
@@ -421,7 +548,10 @@ def test_owned_client_cleanup():
 
     gemini = Mock(spec=GeminiClient)
 
-    with patch("app.services.rag_service.GeminiClient", return_value=gemini) as factory:
+    with patch(
+        "app.services.rag_service.GeminiClient",
+        return_value=gemini,
+    ) as factory:
         with RAGService() as service:
             assert service.gemini is gemini
 
@@ -466,7 +596,10 @@ def test_exception_cleanup():
 
     gemini = Mock(spec=GeminiClient)
 
-    with patch("app.services.rag_service.GeminiClient", return_value=gemini):
+    with patch(
+        "app.services.rag_service.GeminiClient",
+        return_value=gemini,
+    ):
         try:
             with RAGService():
                 raise RuntimeError("Simulated workflow failure")
@@ -490,12 +623,15 @@ def test_closed_service():
 
     print("\n14. Closed service protection")
 
-    service, _ = create_mock_service()
+    service, gemini = create_mock_service()
 
     service.close()
 
     try:
-        service.answer_question(QUESTION)
+        service.answer_question(
+            QUESTION,
+            workspace_id=MOCK_WORKSPACE_ID,
+        )
 
     except RuntimeError as error:
         assert str(error) == ("RAGService is closed")
@@ -507,10 +643,56 @@ def test_closed_service():
 
     service.retrieval_service.retrieve_with_guardrail.assert_not_called()
 
+    service.generation_service.generate_answer.assert_not_called()
+
+    gemini.embed.assert_not_called()
+
+    gemini.generate.assert_not_called()
+
     print("Closed service protection: PASSED")
 
 
+def test_mandatory_workspace_scope():
+
+    print("\n15. Mandatory workspace scope")
+
+    service, gemini = create_mock_service()
+
+    with service:
+        try:
+            # Intentionally omit workspace_id.
+
+            service.answer_question(
+                QUESTION,
+                document_id=MOCK_DOCUMENT_ID,
+            )
+
+        except TypeError as error:
+            assert "workspace_id" in str(error)
+
+            print("Missing workspace ID rejected")
+
+        else:
+            raise AssertionError("Unscoped RAG execution was accepted")
+
+    service.retrieval_service.retrieve_with_guardrail.assert_not_called()
+
+    service.generation_service.generate_answer.assert_not_called()
+
+    gemini.embed.assert_not_called()
+
+    gemini.generate.assert_not_called()
+
+    print("Retrieval calls: 0")
+
+    print("Generation calls: 0")
+
+    print("Mandatory workspace scope: PASSED")
+
+
 def main():
+
+    print("WORKSPACE-SCOPED RAG SERVICE REGRESSION")
 
     test_dependency_composition()
 
@@ -539,6 +721,8 @@ def main():
     test_exception_cleanup()
 
     test_closed_service()
+
+    test_mandatory_workspace_scope()
 
     print("\n" + "=" * 60)
 

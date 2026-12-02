@@ -29,13 +29,18 @@ class RetrievalService:
         query_embedding: list[float],
         top_k: int = settings.top_k,
         document_id: UUID | None = None,
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
         with SessionLocal() as session:
             repository = RetrievalRepository(session)
 
             return repository.vector_search(
-                query_embedding, top_k=top_k, document_id=document_id
+                query_embedding,
+                top_k=top_k,
+                document_id=document_id,
+                workspace_id=workspace_id,
             )
 
     def select_search_query(
@@ -46,6 +51,8 @@ class RetrievalService:
         rewriting_enabled: bool = (settings.query_rewriting_enabled),
         similarity_threshold: float = (settings.similarity_threshold),
         candidate_k: int = settings.candidate_k,
+        *,
+        workspace_id: UUID,
     ) -> tuple[str, list[float], list[dict]]:
 
         # Generate the original query embedding
@@ -54,7 +61,10 @@ class RetrievalService:
         query_embedding = self.embedding_service.embed_query(question)
 
         vector_results = self.vector_search(
-            query_embedding, top_k=candidate_k, document_id=document_id
+            query_embedding,
+            top_k=candidate_k,
+            document_id=document_id,
+            workspace_id=workspace_id,
         )
 
         original_score = vector_results[0]["score"] if vector_results else 0.0
@@ -93,7 +103,10 @@ class RetrievalService:
             rewritten_embedding = self.embedding_service.embed_query(rewritten_query)
 
             rewritten_results = self.vector_search(
-                rewritten_embedding, top_k=candidate_k, document_id=document_id
+                rewritten_embedding,
+                top_k=candidate_k,
+                document_id=document_id,
+                workspace_id=workspace_id,
             )
 
             rewritten_score = (
@@ -129,6 +142,8 @@ class RetrievalService:
         top_k: int = settings.top_k,
         document_id: UUID | None = None,
         vector_results: list[dict] | None = None,
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
         if top_k <= 0:
@@ -147,11 +162,17 @@ class RetrievalService:
 
             if vector_results is None:
                 vector_results = repository.vector_search(
-                    query_embedding, top_k=candidate_k, document_id=document_id
+                    query_embedding,
+                    top_k=candidate_k,
+                    document_id=document_id,
+                    workspace_id=workspace_id,
                 )
 
             keyword_results = repository.keyword_search(
-                question, top_k=candidate_k, document_id=document_id
+                question,
+                top_k=candidate_k,
+                document_id=document_id,
+                workspace_id=workspace_id,
             )
 
             keyword_results = [
@@ -176,7 +197,10 @@ class RetrievalService:
             top_chunks = fused_results[:top_k]
 
             return repository.populate_missing_vector_scores(
-                top_chunks, query_embedding, document_id=document_id
+                top_chunks,
+                query_embedding,
+                document_id=document_id,
+                workspace_id=workspace_id,
             )
 
     def retrieve_with_guardrail(
@@ -187,6 +211,8 @@ class RetrievalService:
         document_hint: str = "",
         rewriting_enabled: bool = (settings.query_rewriting_enabled),
         similarity_threshold: float = (settings.similarity_threshold),
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
         if top_k <= 0:
@@ -211,6 +237,7 @@ class RetrievalService:
             rewriting_enabled=rewriting_enabled,
             similarity_threshold=similarity_threshold,
             candidate_k=candidate_k,
+            workspace_id=workspace_id,
         )
 
         # Apply guardrail to vector similarity,
@@ -242,4 +269,5 @@ class RetrievalService:
             top_k=top_k,
             document_id=document_id,
             vector_results=vector_results,
+            workspace_id=workspace_id,
         )

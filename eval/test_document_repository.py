@@ -1,7 +1,9 @@
+import argparse
+import hashlib
 import sys
 
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -9,15 +11,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 
-from sqlalchemy import select, func
-
 from app.core.config import settings
 
 from app.db.session import engine, SessionLocal
 
-from app.models import Chunk
-
 from app.repositories.document_repository import DocumentRepository
+from app.repositories.chunk_repository import ChunkRepository
+from app.repositories.workspace_repository import WorkspaceRepository
+from app.repositories.user_repository import UserRepository
+
+
+def generate_test_hash():
+
+    return hashlib.sha256(uuid4().bytes).hexdigest()
 
 
 def document_values(file_hash):
@@ -32,23 +38,37 @@ def document_values(file_hash):
     }
 
 
-def test_repository():
+def test_repository(workspace_id: UUID):
 
-    test_hash = uuid4().hex
+    test_hash = generate_test_hash()
 
     test_id = None
+
+    test_workspace_id = None
+
+    test_user_id = None
 
     with SessionLocal() as session:
         repository = DocumentRepository(session)
 
+        chunks = ChunkRepository(session)
+
+        workspaces = WorkspaceRepository(session)
+
+        users = UserRepository(session)
+
         try:
-            print("\n1. List and count documents")
+            print("\n1. List and count original documents")
 
-            documents = repository.list_documents()
+            assert workspaces.get_by_id(workspace_id) is not None
 
-            initial_count = repository.count_documents()
+            documents = repository.list_documents(
+                workspace_id=workspace_id,
+            )
 
-            print("Documents:", initial_count)
+            initial_count = repository.count_documents(
+                workspace_id=workspace_id,
+            )
 
             assert initial_count == 1
 
@@ -58,124 +78,306 @@ def test_repository():
 
             assert original.filename == "sample.pdf"
 
+            assert (
+                chunks.count_chunks(
+                    workspace_id=workspace_id,
+                )
+                == 86
+            )
+
+            original_id = original.id
+
+            original_hash = original.file_hash
+
             print("List and count: PASSED")
 
             print("\n2. Get document by ID")
 
-            found = repository.get_by_id(original.id)
+            found = repository.get_by_id(
+                original_id,
+                workspace_id=workspace_id,
+            )
 
             assert found is not None
 
-            assert found.id == original.id
-
-            print("Document ID:", found.id)
+            assert found.id == original_id
 
             print("Get by ID: PASSED")
 
             print("\n3. Get document by file hash")
 
-            found = repository.get_by_file_hash(original.file_hash)
+            found = repository.get_by_file_hash(
+                original_hash,
+                workspace_id=workspace_id,
+            )
 
             assert found is not None
 
-            assert found.id == original.id
+            assert found.id == original_id
 
             print("Get by file hash: PASSED")
 
             print("\n4. Missing document lookup")
 
-            assert repository.get_by_id(uuid4()) is None
+            assert (
+                repository.get_by_id(
+                    uuid4(),
+                    workspace_id=workspace_id,
+                )
+                is None
+            )
 
-            assert repository.get_by_file_hash(uuid4().hex) is None
+            assert (
+                repository.get_by_file_hash(
+                    generate_test_hash(),
+                    workspace_id=workspace_id,
+                )
+                is None
+            )
 
             print("Missing document lookup: PASSED")
 
+            # Create an isolated test workspace.
+            # All temporary records will be rolled back.
+
+            test_user = users.create(
+                email=f"regression-{uuid4().hex}@example.com",
+                password_hash="placeholder-test-hash",
+            )
+
+            test_user_id = test_user.id
+
+            test_workspace = workspaces.create(
+                owner_id=test_user_id,
+                name="Document Repository Regression",
+            )
+
+            test_workspace_id = test_workspace.id
+
+            assert (
+                repository.count_documents(
+                    workspace_id=test_workspace_id,
+                )
+                == 0
+            )
+
             print("\n5. Create document")
 
-            created = repository.create(**document_values(test_hash))
+            created = repository.create(
+                workspace_id=test_workspace_id,
+                **document_values(test_hash),
+            )
 
             test_id = created.id
 
             assert test_id is not None
 
-            assert repository.count_documents() == (initial_count + 1)
+            assert created.workspace_id == test_workspace_id
 
-            print("Created ID:", test_id)
-
-            print("Temporary document count:", repository.count_documents())
+            assert (
+                repository.count_documents(
+                    workspace_id=test_workspace_id,
+                )
+                == 1
+            )
 
             print("Create document: PASSED")
 
             print("\n6. Conflict-safe deduplication")
 
-            duplicate_id = repository.create_if_absent(**document_values(test_hash))
+            duplicate_id = repository.create_if_absent(
+                workspace_id=test_workspace_id,
+                **document_values(test_hash),
+            )
 
             assert duplicate_id is None
 
-            assert repository.count_documents() == (initial_count + 1)
+            assert (
+                repository.count_documents(
+                    workspace_id=test_workspace_id,
+                )
+                == 1
+            )
 
-            print("Duplicate insertion skipped")
+            new_hash = generate_test_hash()
 
-            new_hash = uuid4().hex
-
-            new_id = repository.create_if_absent(**document_values(new_hash))
+            new_id = repository.create_if_absent(
+                workspace_id=test_workspace_id,
+                **document_values(new_hash),
+            )
 
             assert new_id is not None
 
-            assert repository.count_documents() == (initial_count + 2)
-
-            print("New document ID:", new_id)
+            assert (
+                repository.count_documents(
+                    workspace_id=test_workspace_id,
+                )
+                == 2
+            )
 
             print("Deduplication: PASSED")
 
             print("\n7. Delete temporary document")
 
-            deleted = repository.delete(new_id)
+            deleted = repository.delete(
+                new_id,
+                workspace_id=test_workspace_id,
+            )
 
             assert deleted is True
 
-            assert repository.get_by_id(new_id) is None
+            assert (
+                repository.get_by_id(
+                    new_id,
+                    workspace_id=test_workspace_id,
+                )
+                is None
+            )
 
-            assert repository.delete(uuid4()) is False
+            assert (
+                repository.delete(
+                    uuid4(),
+                    workspace_id=test_workspace_id,
+                )
+                is False
+            )
 
-            assert repository.count_documents() == (initial_count + 1)
+            assert (
+                repository.count_documents(
+                    workspace_id=test_workspace_id,
+                )
+                == 1
+            )
 
             print("Delete document: PASSED")
 
             print("\n8. Pagination")
 
-            page = repository.list_documents(limit=1, offset=0)
+            page = repository.list_documents(
+                workspace_id=test_workspace_id,
+                limit=1,
+                offset=0,
+            )
 
             assert len(page) == 1
 
-            page = repository.list_documents(limit=1, offset=100)
+            page = repository.list_documents(
+                workspace_id=test_workspace_id,
+                limit=1,
+                offset=100,
+            )
 
             assert len(page) == 0
 
             print("Pagination: PASSED")
 
+            print("\n9. Cross-workspace isolation")
+
+            assert (
+                repository.get_by_id(
+                    original_id,
+                    workspace_id=test_workspace_id,
+                )
+                is None
+            )
+
+            assert (
+                repository.get_by_id(
+                    test_id,
+                    workspace_id=workspace_id,
+                )
+                is None
+            )
+
+            assert (
+                repository.get_by_file_hash(
+                    original_hash,
+                    workspace_id=test_workspace_id,
+                )
+                is None
+            )
+
+            assert (
+                repository.delete(
+                    original_id,
+                    workspace_id=test_workspace_id,
+                )
+                is False
+            )
+
+            assert (
+                repository.count_documents(
+                    workspace_id=workspace_id,
+                )
+                == initial_count
+            )
+
+            print("Workspace isolation: PASSED")
+
         finally:
             # Never persist temporary test records.
+
             session.rollback()
 
             print("\nTest transaction rolled back")
 
-    print("\n9. Verify rollback and data integrity")
+    print("\n10. Verify rollback and data integrity")
 
     with SessionLocal() as session:
         repository = DocumentRepository(session)
 
+        chunks = ChunkRepository(session)
+
+        workspaces = WorkspaceRepository(session)
+
+        users = UserRepository(session)
+
         assert test_id is not None
 
-        assert repository.get_by_id(test_id) is None
+        assert test_workspace_id is not None
 
-        assert repository.get_by_file_hash(test_hash) is None
+        assert test_user_id is not None
 
-        document_count = repository.count_documents()
+        # Verify temporary records were rolled back.
 
-        chunk_count = session.execute(
-            select(func.count()).select_from(Chunk)
-        ).scalar_one()
+        assert (
+            repository.get_by_id(
+                test_id,
+                workspace_id=test_workspace_id,
+            )
+            is None
+        )
+
+        assert (
+            repository.get_by_file_hash(
+                test_hash,
+                workspace_id=test_workspace_id,
+            )
+            is None
+        )
+
+        assert workspaces.get_by_id(test_workspace_id) is None
+
+        assert users.get_by_id(test_user_id) is None
+
+        # Verify original document is preserved.
+
+        original = repository.get_by_id(
+            original_id,
+            workspace_id=workspace_id,
+        )
+
+        assert original is not None
+
+        assert original.file_hash == original_hash
+
+        document_count = repository.count_documents(
+            workspace_id=workspace_id,
+        )
+
+        chunk_count = chunks.count_chunks(
+            workspace_id=workspace_id,
+        )
 
         assert document_count == 1
 
@@ -196,9 +398,29 @@ def test_repository():
     print("ALL DOCUMENT REPOSITORY TESTS PASSED")
 
 
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped document repository regression"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
+
+    args = parser.parse_args()
+
+    test_repository(
+        workspace_id=args.workspace_id,
+    )
+
+
 if __name__ == "__main__":
     try:
-        test_repository()
+        main()
 
     finally:
         engine.dispose()

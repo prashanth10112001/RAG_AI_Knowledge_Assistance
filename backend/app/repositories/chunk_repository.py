@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 
 from app.models import Chunk
+from app.models.document import Document
 
 
 class ChunkRepository:
@@ -16,43 +17,98 @@ class ChunkRepository:
 
         self.session = session
 
-    def get_by_id(self, chunk_id: int) -> Chunk | None:
-
-        return self.session.get(Chunk, chunk_id)
-
-    def list_by_document(
-        self, document_id: UUID, limit: int = 100, offset: int = 0
-    ) -> list[Chunk]:
-
-        if not 1 <= limit <= 100:
-            raise ValueError("limit must be between 1 and 100")
-
-        if offset < 0:
-            raise ValueError("offset cannot be negative")
+    def get_by_id(
+        self,
+        chunk_id: int,
+        *,
+        workspace_id: UUID,
+    ) -> Chunk | None:
 
         statement = (
             select(Chunk)
-            .where(Chunk.document_id == document_id)
-            .order_by(Chunk.page_number, Chunk.chunk_index)
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.id == chunk_id,
+                Document.workspace_id == workspace_id,
+            )
+        )
+
+        return self.session.scalar(statement)
+
+    def list_by_document(
+        self,
+        document_id: UUID,
+        *,
+        workspace_id: UUID,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[Chunk]:
+
+        if not 1 <= limit <= 100:
+            raise ValueError("Limit must be between 1 and 100")
+
+        if offset < 0:
+            raise ValueError("Offset cannot be negative")
+
+        statement = (
+            select(Chunk)
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.document_id == document_id,
+                Document.workspace_id == workspace_id,
+            )
+            .order_by(
+                Chunk.page_number,
+                Chunk.chunk_index,
+                Chunk.id,
+            )
             .limit(limit)
             .offset(offset)
         )
 
         return list(self.session.scalars(statement).all())
 
-    def count_by_document(self, document_id: UUID) -> int:
+    def count_by_document(
+        self,
+        document_id: UUID,
+        *,
+        workspace_id: UUID,
+    ) -> int:
 
         statement = (
-            select(func.count())
-            .select_from(Chunk)
-            .where(Chunk.document_id == document_id)
+            select(func.count(Chunk.id))
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.document_id == document_id,
+                Document.workspace_id == workspace_id,
+            )
         )
 
         return self.session.execute(statement).scalar_one()
 
-    def count_chunks(self) -> int:
+    def count_chunks(
+        self,
+        *,
+        workspace_id: UUID,
+    ) -> int:
 
-        statement = select(func.count()).select_from(Chunk)
+        statement = (
+            select(func.count(Chunk.id))
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(Document.workspace_id == workspace_id)
+        )
 
         return self.session.execute(statement).scalar_one()
 
@@ -76,7 +132,25 @@ class ChunkRepository:
 
         return vector
 
-    def bulk_create(self, document_id: UUID, chunks: list[dict]) -> int:
+    def bulk_create(
+        self,
+        document_id: UUID,
+        chunks: list[dict],
+        *,
+        workspace_id: UUID,
+    ) -> int:
+
+        statement = (
+            select(Document.id)
+            .where(
+                Document.id == document_id,
+                Document.workspace_id == workspace_id,
+            )
+            .with_for_update()
+        )
+
+        if self.session.scalar(statement) is None:
+            raise ValueError("Document not found in workspace")
 
         if not chunks:
             raise ValueError("Cannot insert an empty chunk list")
@@ -124,9 +198,19 @@ class ChunkRepository:
 
         return len(rows)
 
-    def delete_by_document(self, document_id: UUID) -> int:
+    def delete_by_document(
+        self,
+        document_id: UUID,
+        *,
+        workspace_id: UUID,
+    ) -> int:
 
-        statement = delete(Chunk).where(Chunk.document_id == document_id)
+        owned_document = select(Document.id).where(
+            Document.id == document_id,
+            Document.workspace_id == workspace_id,
+        )
+
+        statement = delete(Chunk).where(Chunk.document_id.in_(owned_document))
 
         result = self.session.execute(statement)
 

@@ -9,7 +9,7 @@ from app.db.base import Base
 from app.db.session import DATABASE_URL
 
 # Import models to register their metadata.
-from app.models import Document, Chunk, User, RefreshSession
+from app.models import Document, Chunk, User, RefreshSession, Workspace, WorkspaceMember
 
 
 config = context.config

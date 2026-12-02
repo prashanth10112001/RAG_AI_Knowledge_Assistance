@@ -1,14 +1,14 @@
+import argparse
 import sys
 import re
 import time
 import statistics
 
 from pathlib import Path
-from uuid import uuid4
+from unittest.mock import patch
+from uuid import UUID, uuid4
 
 import numpy as np
-
-from sqlalchemy import select
 
 from test_legacy_independence import is_legacy_import
 
@@ -24,11 +24,9 @@ from app.core.constants import REFUSAL_MESSAGE
 
 from app.db.session import engine, SessionLocal
 
-from app.models.chunk import Chunk
-
 from app.repositories.document_repository import DocumentRepository
-
 from app.repositories.chunk_repository import ChunkRepository
+from app.repositories.workspace_repository import WorkspaceRepository
 
 from app.integrations.gemini import GeminiClient
 
@@ -47,7 +45,7 @@ TEST_CASES = [
     },
     {
         "id": "T2",
-        "question": ("What is the value of dmodel?"),
+        "question": "What is the value of dmodel?",
         "answerable": True,
         "answer_pattern": r"\b512\b",
     },
@@ -70,7 +68,7 @@ TEST_CASES = [
     },
     {
         "id": "T5",
-        "question": ("How do I prepare chicken biryani?"),
+        "question": "How do I prepare chicken biryani?",
         "answerable": False,
         "answer_pattern": None,
     },
@@ -82,7 +80,7 @@ TEST_CASES = [
     },
     {
         "id": "T7",
-        "question": ("What is the Transformer?"),
+        "question": "What is the Transformer?",
         "answerable": False,
         "answer_pattern": None,
         "missing_document": True,
@@ -152,29 +150,134 @@ class TrackingGeminiClient(GeminiClient):
         }
 
 
-def get_database_state():
+def get_database_state(*, workspace_id: UUID):
+
+    with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        documents = DocumentRepository(session)
+
+        chunks = ChunkRepository(session)
+
+        workspace = workspaces.get_by_id(workspace_id)
+
+        assert workspace is not None
+
+        document_count = documents.count_documents(
+            workspace_id=workspace_id,
+        )
+
+        assert document_count == 1
+
+        records = documents.list_documents(
+            workspace_id=workspace_id,
+        )
+
+        assert len(records) == 1
+
+        document = records[0]
+
+        assert document.filename == "sample.pdf"
+
+        assert document.workspace_id == workspace_id
+
+        chunk_count = chunks.count_chunks(
+            workspace_id=workspace_id,
+        )
+
+        assert chunk_count == 86
+
+        assert (
+            chunks.count_by_document(
+                document.id,
+                workspace_id=workspace_id,
+            )
+            == chunk_count
+        )
+
+        return {
+            "workspace_id": workspace_id,
+            "document_id": document.id,
+            "file_hash": document.file_hash,
+            "documents": document_count,
+            "chunks": chunk_count,
+            "total_pages": document.total_pages,
+            "chunk_size": document.chunk_size,
+            "chunk_overlap": document.chunk_overlap,
+            "embedding_model": document.embedding_model,
+        }
+
+
+def verify_retrieved_chunk_scope(
+    retrieved_chunks,
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
     with SessionLocal() as session:
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        document_count = documents.count_documents()
+        # An empty result does not require an
+        # existing document.
 
-        chunk_count = chunks.count_chunks()
+        if retrieved_chunks:
+            document = documents.get_by_id(
+                document_id,
+                workspace_id=workspace_id,
+            )
 
-        assert document_count == 1
+            assert document is not None
 
-        document = documents.list_documents()[0]
+            assert document.workspace_id == workspace_id
 
-        assert document.filename == "sample.pdf"
+            for source in retrieved_chunks:
+                assert source["document_id"] == document_id
 
-        return (document.id, document_count, chunk_count)
+                assert source["filename"] == document.filename
+
+                stored_chunk = chunks.get_by_id(
+                    source["chunk_id"],
+                    workspace_id=workspace_id,
+                )
+
+                assert stored_chunk is not None
+
+                assert stored_chunk.document_id == document_id
+
+                assert stored_chunk.page_number == source["page"]
+
+                assert stored_chunk.chunk_index == source["chunk_index"]
+
+                assert stored_chunk.content == source["text"]
+
+                assert np.isfinite(source["score"])
+
+                assert -1.000001 <= source["score"] <= 1.000001
+
+    assert engine.pool.checkedout() == 0
+
+    print("Retrieved chunk ownership: VERIFIED")
 
 
-def verify_citations(answer, citations, document_id):
+def verify_citations(
+    answer,
+    citations,
+    retrieved_chunks,
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
-    inline_references = {int(number) for number in re.findall(r"\[(\d+)\]", answer)}
+    inline_references = {
+        int(number)
+        for number in re.findall(
+            r"\[(\d+)\]",
+            answer,
+        )
+    }
 
     metadata_references = {citation["citation"] for citation in citations}
 
@@ -182,34 +285,69 @@ def verify_citations(answer, citations, document_id):
 
     assert len(citations) == len(metadata_references)
 
-    assert all(1 <= number <= settings.top_k for number in inline_references)
+    assert all(1 <= number <= len(retrieved_chunks) for number in inline_references)
+
+    assert len(retrieved_chunks) <= settings.top_k
 
     with SessionLocal() as session:
+        repository = ChunkRepository(session)
+
         for citation in citations:
-            statement = select(Chunk).where(
-                Chunk.document_id == document_id,
-                Chunk.page_number == citation["page"],
-                Chunk.chunk_index == (citation["chunk_index"]),
+            citation_number = citation["citation"]
+
+            source = retrieved_chunks[citation_number - 1]
+
+            assert source["document_id"] == document_id
+
+            stored_chunk = repository.get_by_id(
+                source["chunk_id"],
+                workspace_id=workspace_id,
             )
 
-            stored_chunk = session.execute(statement).scalar_one_or_none()
+            assert stored_chunk is not None, (
+                "Cited database chunk not found in the selected workspace"
+            )
 
-            assert stored_chunk is not None, "Cited database chunk not found"
+            assert stored_chunk.document_id == document_id
 
-            assert stored_chunk.content == (citation["text"])
+            assert citation["filename"] == source["filename"] == "sample.pdf"
 
-            assert citation["filename"] == "sample.pdf"
+            assert citation["page"] == source["page"] == stored_chunk.page_number
+
+            assert (
+                citation["chunk_index"]
+                == source["chunk_index"]
+                == stored_chunk.chunk_index
+            )
+
+            assert citation["text"] == source["text"] == stored_chunk.content
 
             assert np.isfinite(citation["score"])
 
             assert -1.000001 <= citation["score"] <= 1.000001
 
+            assert np.isclose(
+                citation["score"],
+                source["score"],
+                atol=1e-6,
+                rtol=0,
+            )
+
     assert engine.pool.checkedout() == 0
 
     print("Citation database integrity: PASSED")
 
+    print("Citation workspace ownership: VERIFIED")
 
-def run_test_case(service, gemini, case, document_id):
+
+def run_test_case(
+    service,
+    gemini,
+    case,
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n" + "-" * 60)
 
@@ -219,32 +357,123 @@ def run_test_case(service, gemini, case, document_id):
 
     scoped_document_id = uuid4() if case.get("missing_document", False) else document_id
 
-    rewriting_enabled = case.get("rewriting_enabled", settings.query_rewriting_enabled)
+    rewriting_enabled = case.get(
+        "rewriting_enabled",
+        settings.query_rewriting_enabled,
+    )
+
+    print("Workspace ID:", workspace_id)
+
+    print("Document scope:", scoped_document_id)
 
     print("Rewriting enabled:", rewriting_enabled)
+
+    captured = {
+        "retrieved_chunks": [],
+    }
+
+    original_retrieve = service.retrieval_service.retrieve_with_guardrail
+
+    original_generate = service.generation_service.generate_answer
+
+    def capture_retrieval(*args, **kwargs):
+
+        # Ensure RAGService forwards the exact
+        # workspace and document scope.
+
+        assert kwargs["workspace_id"] == workspace_id
+
+        assert kwargs["document_id"] == scoped_document_id
+
+        retrieved_chunks = original_retrieve(
+            *args,
+            **kwargs,
+        )
+
+        captured["retrieved_chunks"] = [dict(chunk) for chunk in retrieved_chunks]
+
+        return retrieved_chunks
+
+    def capture_generation(question, context):
+
+        # Generation must receive the original question
+        # and the same context returned by retrieval.
+
+        assert question == case["question"].strip()
+
+        assert context == captured["retrieved_chunks"]
+
+        assert engine.pool.checkedout() == 0
+
+        return original_generate(
+            question,
+            context,
+        )
 
     before = gemini.usage_snapshot()
 
     start = time.perf_counter()
 
-    # Execute the complete modular RAG pipeline.
+    # Execute the real modular RAG pipeline.
+    # The wrappers observe the actual execution
+    # without replacing retrieval or generation.
 
-    answer, citations = service.answer_question(
-        case["question"],
+    with (
+        patch.object(
+            service.retrieval_service,
+            "retrieve_with_guardrail",
+            side_effect=capture_retrieval,
+        ) as retrieval_call,
+        patch.object(
+            service.generation_service,
+            "generate_answer",
+            side_effect=capture_generation,
+        ) as generation_call,
+    ):
+        answer, citations = service.answer_question(
+            case["question"],
+            top_k=settings.top_k,
+            document_id=scoped_document_id,
+            document_hint=DOCUMENT_HINT,
+            rewriting_enabled=rewriting_enabled,
+            similarity_threshold=settings.similarity_threshold,
+            workspace_id=workspace_id,
+        )
+
+    latency_ms = (time.perf_counter() - start) * 1000
+
+    retrieval_call.assert_called_once()
+
+    retrieval_call.assert_called_once_with(
+        case["question"].strip(),
         top_k=settings.top_k,
         document_id=scoped_document_id,
         document_hint=DOCUMENT_HINT,
         rewriting_enabled=rewriting_enabled,
-        similarity_threshold=(settings.similarity_threshold),
+        similarity_threshold=settings.similarity_threshold,
+        workspace_id=workspace_id,
     )
 
-    latency_ms = (time.perf_counter() - start) * 1000
+    retrieved_chunks = captured["retrieved_chunks"]
+
+    assert len(retrieved_chunks) <= settings.top_k
+
+    # Ownership verification is outside the
+    # measured RAG execution time.
+
+    verify_retrieved_chunk_scope(
+        retrieved_chunks,
+        scoped_document_id,
+        workspace_id=workspace_id,
+    )
 
     after = gemini.usage_snapshot()
 
     usage = {key: after[key] - before[key] for key in before}
 
     print("\nFinal answer:", answer)
+
+    print("Retrieved chunks:", len(retrieved_chunks))
 
     print("Valid citations:", len(citations))
 
@@ -257,22 +486,39 @@ def run_test_case(service, gemini, case, document_id):
             f" | Cosine {citation['score']:.6f}"
         )
 
-        print("Evidence:", citation["text"].replace("\n", " ")[:250])
+        print(
+            "Evidence:",
+            citation["text"].replace("\n", " ")[:250],
+        )
 
     # Validate answer behavior.
 
     if case["answerable"]:
         assert answer != REFUSAL_MESSAGE, f"False refusal for {case['id']}"
 
-        assert re.search(case["answer_pattern"], answer, re.IGNORECASE), (
-            f"Expected answer pattern missing for {case['id']}"
-        )
+        assert re.search(
+            case["answer_pattern"],
+            answer,
+            re.IGNORECASE,
+        ), f"Expected answer pattern missing for {case['id']}"
+
+        assert retrieved_chunks
 
         assert citations, "Answer has no valid citations"
 
         assert usage["generation"] == 1
 
-        verify_citations(answer, citations, document_id)
+        generation_call.assert_called_once()
+
+        verify_citations(
+            answer,
+            citations,
+            retrieved_chunks,
+            scoped_document_id,
+            workspace_id=workspace_id,
+        )
+
+        print("Expected answer pattern: VERIFIED")
 
     else:
         assert answer == REFUSAL_MESSAGE, f"Expected refusal for {case['id']}"
@@ -289,6 +535,13 @@ def run_test_case(service, gemini, case, document_id):
 
     assert 0 <= usage["generation"] <= 1
 
+    if not retrieved_chunks:
+        generation_call.assert_not_called()
+
+        assert usage["generation"] == 0
+
+        print("No evidence — generation skipped: VERIFIED")
+
     if not rewriting_enabled:
         assert usage["rewriting"] == 0
 
@@ -297,15 +550,23 @@ def run_test_case(service, gemini, case, document_id):
         print("Rewriting disabled: VERIFIED")
 
     if case.get("missing_document", False):
+        assert retrieved_chunks == []
+
         assert usage["rewriting"] == 0
 
         assert usage["generation"] == 0
 
         assert usage["embedding"] == 1
 
+        generation_call.assert_not_called()
+
         print("Missing document isolation: VERIFIED")
 
     assert engine.pool.checkedout() == 0
+
+    print("Workspace propagation: VERIFIED")
+
+    print("Document propagation: VERIFIED")
 
     print("\nProvider usage")
 
@@ -323,6 +584,7 @@ def run_test_case(service, gemini, case, document_id):
         "id": case["id"],
         "answerable": case["answerable"],
         "latency_ms": latency_ms,
+        "retrieved_chunk_count": len(retrieved_chunks),
         "citation_count": len(citations),
         "usage": usage,
     }
@@ -355,13 +617,38 @@ def print_summary(results, gemini):
 
     citation_count = sum(result["citation_count"] for result in results)
 
-    print("Answerable tests passed:", f"{len(answerable_results)}/5")
+    retrieved_chunk_count = sum(result["retrieved_chunk_count"] for result in results)
 
-    print("Refusal tests passed:", f"{len(refusal_results)}/3")
+    assert len(answerable_results) == 5
 
-    print("Total tests passed:", f"{len(results)}/8")
+    assert len(refusal_results) == 3
 
-    print("Validated citation entries:", citation_count)
+    assert len(results) == 8
+
+    print(
+        "Answerable tests passed:",
+        f"{len(answerable_results)}/5",
+    )
+
+    print(
+        "Refusal tests passed:",
+        f"{len(refusal_results)}/3",
+    )
+
+    print(
+        "Total tests passed:",
+        f"{len(results)}/8",
+    )
+
+    print(
+        "Validated retrieved chunk entries:",
+        retrieved_chunk_count,
+    )
+
+    print(
+        "Validated citation entries:",
+        citation_count,
+    )
 
     print(f"Average latency: {statistics.mean(latencies):.2f} ms")
 
@@ -373,6 +660,12 @@ def print_summary(results, gemini):
 
     usage = gemini.usage_snapshot()
 
+    # Verify per-question usage matches the
+    # cumulative Gemini client counters.
+
+    for key in usage:
+        assert usage[key] == sum(result["usage"][key] for result in results)
+
     print("\nTotal provider operations")
 
     print("Embedding calls:", usage["embedding"])
@@ -381,20 +674,50 @@ def print_summary(results, gemini):
 
     print("Answer generation calls:", usage["generation"])
 
-    print("Total logical provider calls:", sum(usage.values()))
+    print(
+        "Total logical provider calls:",
+        sum(usage.values()),
+    )
 
 
 def main():
 
-    print("Full modular RAG integration verification")
+    parser = argparse.ArgumentParser(
+        description=("Workspace-scoped modular RAG integration regression")
+    )
 
-    initial_state = get_database_state()
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
 
-    document_id, document_count, chunk_count = initial_state
+    args = parser.parse_args()
 
-    assert document_count == 1
+    workspace_id = args.workspace_id
 
-    assert chunk_count == 86
+    print("FULL WORKSPACE-SCOPED RAG INTEGRATION")
+
+    initial_state = get_database_state(
+        workspace_id=workspace_id,
+    )
+
+    document_id = initial_state["document_id"]
+
+    assert initial_state["documents"] == 1
+
+    assert initial_state["chunks"] == 86
+
+    assert initial_state["total_pages"] == 11
+
+    assert initial_state["embedding_model"] == settings.embedding_model
+
+    assert initial_state["chunk_size"] == settings.chunk_size
+
+    assert initial_state["chunk_overlap"] == settings.chunk_overlap
+
+    print("Workspace ID:", workspace_id)
 
     print("Document ID:", document_id)
 
@@ -408,9 +731,15 @@ def main():
 
     print("RRF constant:", settings.rrf_k)
 
-    print("Similarity threshold:", settings.similarity_threshold)
+    print(
+        "Similarity threshold:",
+        settings.similarity_threshold,
+    )
 
-    print("Rewrite threshold:", settings.rewrite_threshold)
+    print(
+        "Rewrite threshold:",
+        settings.rewrite_threshold,
+    )
 
     results = []
 
@@ -419,7 +748,13 @@ def main():
     try:
         with RAGService(gemini) as service:
             for case in TEST_CASES:
-                result = run_test_case(service, gemini, case, document_id)
+                result = run_test_case(
+                    service,
+                    gemini,
+                    case,
+                    document_id,
+                    workspace_id=workspace_id,
+                )
 
                 results.append(result)
 
@@ -446,17 +781,23 @@ def main():
 
     print("\nFinal database integrity")
 
-    final_state = get_database_state()
+    final_state = get_database_state(
+        workspace_id=workspace_id,
+    )
 
     assert final_state == initial_state
 
     assert engine.pool.checkedout() == 0
 
-    print("Documents:", final_state[1])
+    print("Documents:", final_state["documents"])
 
-    print("Chunks:", final_state[2])
+    print("Chunks:", final_state["chunks"])
+
+    print("Original workspace ID preserved")
 
     print("Original document ID preserved")
+
+    print("Original file hash preserved")
 
     print("Checked-out connections: 0")
 

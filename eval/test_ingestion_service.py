@@ -1,10 +1,12 @@
+import argparse
+
+from uuid import UUID, uuid4
 import sys
 import hashlib
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import uuid4
-
+from contextlib import contextmanager
 import numpy as np
 
 import pymupdf
@@ -23,10 +25,54 @@ from app.repositories.document_repository import DocumentRepository
 
 from app.repositories.chunk_repository import ChunkRepository
 
+from app.repositories.workspace_repository import WorkspaceRepository
+from app.repositories.user_repository import UserRepository
+
 from app.services.ingestion_service import IngestionService
+
+from app.models.user import User
 
 
 PDF_PATH = ROOT_DIR / "backend" / "data" / "sample.pdf"
+
+
+@contextmanager
+def temporary_workspace():
+
+    with SessionLocal.begin() as session:
+        users = UserRepository(session)
+
+        workspaces = WorkspaceRepository(session)
+
+        user = users.create(
+            email=f"ingestion-regression-{uuid4().hex}@example.com",
+            password_hash="placeholder-test-hash",
+        )
+
+        workspace = workspaces.create(
+            owner_id=user.id,
+            name="Ingestion Service Regression",
+        )
+
+        user_id = user.id
+
+        workspace_id = workspace.id
+
+    try:
+        yield workspace_id
+
+    finally:
+        with SessionLocal.begin() as session:
+            workspaces = WorkspaceRepository(session)
+
+            workspaces.delete(workspace_id)
+
+            user = session.get(User, user_id)
+
+            if user is not None:
+                session.delete(user)
+
+        print("\nTemporary workspace and user cleaned up")
 
 
 class FakeEmbeddingGenerator:
@@ -75,14 +121,21 @@ def create_test_pdf(path):
         document.save(path)
 
 
-def get_database_counts():
+def get_database_counts(*, workspace_id: UUID):
 
     with SessionLocal() as session:
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        return (documents.count_documents(), chunks.count_chunks())
+        return (
+            documents.count_documents(
+                workspace_id=workspace_id,
+            ),
+            chunks.count_chunks(
+                workspace_id=workspace_id,
+            ),
+        )
 
 
 def test_file_hash():
@@ -102,15 +155,22 @@ def test_file_hash():
     print("File hash parity: PASSED")
 
 
-def test_existing_document():
+def test_existing_document(*, workspace_id: UUID):
 
     print("\n2. Existing document deduplication")
 
     generator = FakeEmbeddingGenerator()
 
-    service = IngestionService(embedding_generator=generator)
+    service = IngestionService(
+        embedding_generator=generator,
+    )
 
-    result = service.ingest_document(PDF_PATH)
+    result = service.ingest_document(
+        PDF_PATH,
+        workspace_id=workspace_id,
+    )
+
+    assert result.workspace_id == workspace_id
 
     assert result.already_exists is True
 
@@ -119,6 +179,8 @@ def test_existing_document():
     assert result.total_chunks == 86
 
     assert generator.calls == 0
+
+    print("Workspace ID:", result.workspace_id)
 
     print("Document ID:", result.document_id)
 
@@ -129,15 +191,19 @@ def test_existing_document():
     print("Existing deduplication: PASSED")
 
 
-def test_new_ingestion():
+def test_new_ingestion(*, workspace_id: UUID):
 
     print("\n3. New document ingestion")
 
     generator = FakeEmbeddingGenerator()
 
-    service = IngestionService(embedding_generator=generator)
+    service = IngestionService(
+        embedding_generator=generator,
+    )
 
-    initial_counts = get_database_counts()
+    initial_counts = get_database_counts(
+        workspace_id=workspace_id,
+    )
 
     with TemporaryDirectory() as directory:
         path = Path(directory) / "ingestion_test.pdf"
@@ -147,7 +213,12 @@ def test_new_ingestion():
         file_hash = service.calculate_file_hash(path)
 
         try:
-            result = service.ingest_document(path)
+            result = service.ingest_document(
+                path,
+                workspace_id=workspace_id,
+            )
+
+            assert result.workspace_id == workspace_id
 
             assert result.already_exists is False
 
@@ -157,7 +228,9 @@ def test_new_ingestion():
 
             assert generator.calls == 1
 
-            assert get_database_counts() == (
+            assert get_database_counts(
+                workspace_id=workspace_id,
+            ) == (
                 initial_counts[0] + 1,
                 initial_counts[1] + 2,
             )
@@ -179,24 +252,37 @@ def test_new_ingestion():
 
                 chunks = ChunkRepository(session)
 
-                stored = documents.get_by_id(result.document_id)
+                stored = documents.get_by_id(
+                    result.document_id,
+                    workspace_id=workspace_id,
+                )
 
                 assert stored is not None
+
+                assert stored.workspace_id == workspace_id
 
                 assert stored.file_hash == file_hash
 
                 assert stored.total_pages == 2
 
-                assert stored.chunk_size == (settings.chunk_size)
+                assert stored.chunk_size == settings.chunk_size
 
-                assert stored.chunk_overlap == (settings.chunk_overlap)
+                assert stored.chunk_overlap == settings.chunk_overlap
 
-                stored_chunks = chunks.list_by_document(result.document_id)
+                assert stored.embedding_model == settings.embedding_model
+
+                stored_chunks = chunks.list_by_document(
+                    result.document_id,
+                    workspace_id=workspace_id,
+                )
 
                 assert len(stored_chunks) == 2
 
                 for index, chunk in enumerate(stored_chunks):
-                    vector = np.asarray(chunk.embedding, dtype=np.float32)
+                    vector = np.asarray(
+                        chunk.embedding,
+                        dtype=np.float32,
+                    )
 
                     assert vector.shape == (settings.embedding_dimensions,)
 
@@ -206,13 +292,18 @@ def test_new_ingestion():
 
                     assert chunk.search_vector
 
-                    assert chunk.page_number == (index + 1)
+                    assert chunk.page_number == index + 1
 
             print("Persisted document: PASSED")
 
             print("\n5. Repeated ingestion")
 
-            duplicate = service.ingest_document(path)
+            duplicate = service.ingest_document(
+                path,
+                workspace_id=workspace_id,
+            )
+
+            assert duplicate.workspace_id == workspace_id
 
             assert duplicate.already_exists is True
 
@@ -220,7 +311,9 @@ def test_new_ingestion():
 
             assert generator.calls == 1
 
-            assert get_database_counts() == (
+            assert get_database_counts(
+                workspace_id=workspace_id,
+            ) == (
                 initial_counts[0] + 1,
                 initial_counts[1] + 2,
             )
@@ -232,31 +325,46 @@ def test_new_ingestion():
             print("Repeated ingestion: PASSED")
 
         finally:
-            # Remove only the synthetic test
-            # document, identified by its hash.
+            # Remove only the synthetic test document
+            # belonging to the temporary workspace.
 
             with SessionLocal.begin() as session:
                 documents = DocumentRepository(session)
 
-                document = documents.get_by_file_hash(file_hash)
+                document = documents.get_by_file_hash(
+                    file_hash,
+                    workspace_id=workspace_id,
+                )
 
                 if document is not None:
-                    documents.delete(document.id)
+                    documents.delete(
+                        document.id,
+                        workspace_id=workspace_id,
+                    )
 
             print("\nTemporary document cleaned up")
 
-    assert get_database_counts() == initial_counts
+    assert (
+        get_database_counts(
+            workspace_id=workspace_id,
+        )
+        == initial_counts
+    )
 
     print("Cleanup verification: PASSED")
 
 
-def test_transaction_rollback():
+def test_transaction_rollback(*, workspace_id: UUID):
 
     print("\n6. Failed ingestion rollback")
 
-    service = IngestionService(embedding_generator=(invalid_embedding_generator))
+    service = IngestionService(
+        embedding_generator=invalid_embedding_generator,
+    )
 
-    initial_counts = get_database_counts()
+    initial_counts = get_database_counts(
+        workspace_id=workspace_id,
+    )
 
     with TemporaryDirectory() as directory:
         path = Path(directory) / "rollback_test.pdf"
@@ -266,7 +374,10 @@ def test_transaction_rollback():
         file_hash = service.calculate_file_hash(path)
 
         try:
-            service.ingest_document(path)
+            service.ingest_document(
+                path,
+                workspace_id=workspace_id,
+            )
 
         except ValueError as error:
             assert "Invalid embedding dimensions" in str(error)
@@ -279,16 +390,27 @@ def test_transaction_rollback():
         with SessionLocal() as session:
             documents = DocumentRepository(session)
 
-            assert documents.get_by_file_hash(file_hash) is None
+            assert (
+                documents.get_by_file_hash(
+                    file_hash,
+                    workspace_id=workspace_id,
+                )
+                is None
+            )
 
-    assert get_database_counts() == initial_counts
+    assert (
+        get_database_counts(
+            workspace_id=workspace_id,
+        )
+        == initial_counts
+    )
 
     print("No partial document persisted")
 
     print("Transaction rollback: PASSED")
 
 
-def test_missing_file():
+def test_missing_file(*, workspace_id: UUID):
 
     print("\n7. Missing file handling")
 
@@ -298,7 +420,10 @@ def test_missing_file():
         path = Path(directory) / "missing.pdf"
 
         try:
-            service.ingest_document(path)
+            service.ingest_document(
+                path,
+                workspace_id=workspace_id,
+            )
 
         except FileNotFoundError:
             print("Missing file rejected")
@@ -309,11 +434,13 @@ def test_missing_file():
     print("Missing file handling: PASSED")
 
 
-def test_final_integrity():
+def test_final_integrity(*, workspace_id: UUID):
 
     print("\n8. Final database integrity")
 
-    document_count, chunk_count = get_database_counts()
+    document_count, chunk_count = get_database_counts(
+        workspace_id=workspace_id,
+    )
 
     print("Documents:", document_count)
 
@@ -330,25 +457,79 @@ def test_final_integrity():
     print("Final integrity: PASSED")
 
 
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped ingestion service regression"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
+
+    args = parser.parse_args()
+
+    workspace_id = args.workspace_id
+
+    # Verify the original research collection.
+
+    assert get_database_counts(
+        workspace_id=workspace_id,
+    ) == (1, 86)
+
+    test_file_hash()
+
+    test_existing_document(
+        workspace_id=workspace_id,
+    )
+
+    # Execute write operations in an isolated workspace.
+
+    with temporary_workspace() as test_workspace_id:
+        assert get_database_counts(
+            workspace_id=test_workspace_id,
+        ) == (0, 0)
+
+        test_new_ingestion(
+            workspace_id=test_workspace_id,
+        )
+
+        test_transaction_rollback(
+            workspace_id=test_workspace_id,
+        )
+
+        test_missing_file(
+            workspace_id=test_workspace_id,
+        )
+
+        assert get_database_counts(
+            workspace_id=test_workspace_id,
+        ) == (0, 0)
+
+    # Verify temporary workspace was removed.
+
+    with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        assert workspaces.get_by_id(test_workspace_id) is None
+
+    # Verify the original collection remains unchanged.
+
+    test_final_integrity(
+        workspace_id=workspace_id,
+    )
+
+    print("\n" + "=" * 60)
+
+    print("ALL INGESTION SERVICE TESTS PASSED")
+
+
 if __name__ == "__main__":
     try:
-        assert get_database_counts() == (1, 86)
-
-        test_file_hash()
-
-        test_existing_document()
-
-        test_new_ingestion()
-
-        test_transaction_rollback()
-
-        test_missing_file()
-
-        test_final_integrity()
-
-        print("\n" + "=" * 60)
-
-        print("ALL INGESTION SERVICE TESTS PASSED")
+        main()
 
     finally:
         engine.dispose()

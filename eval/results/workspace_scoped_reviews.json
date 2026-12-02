@@ -1,0 +1,99 @@
+
+{
+  "evaluation": "workspace_scoped_postgresql_rag",
+  "evaluated_at": "2026-12-02T11:24:52.186134+00:00",
+  "review_fingerprint": "99f416a01d85d9289f5243e2fadd78299662a01c3902f5f14fbb8ce66af4d3ff",
+  "method": "Assistant-assisted manual review of gold answers and cited evidence",
+  "reviews": {
+    "q001": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct encoder layer count of six identical layers. Citations 2 and 3 directly support the answer through chunks 20 and 19 on page 2."
+    },
+    "q002": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct model dimension of 512. Citations 2 and 4 directly establish the model dimension on pages 3 and 5."
+    },
+    "q003": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct WMT 2014 English-to-German BLEU score of 28.4. Citations 2 and 3 directly support the score and translation task."
+    },
+    "q004": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct English-to-French BLEU score of 41.0 for the big model. Citations 1 and 2 directly support the main answer. Citation 5 supports the additional base-model score of 38.1 through Table 2."
+    },
+    "q005": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct explanation that attention mechanisms, particularly self-attention, replace recurrence and convolutions. Citations 1 and 2 directly support the material claims. Citation 5 provides partial contextual support."
+    },
+    "q006": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct identification of the decoder's third sub-layer as multi-head attention over the encoder output. Citation 1 directly supports the complete answer."
+    },
+    "q007": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct training duration of 3.5 days on eight GPUs. Citations 3 and 4 establish the relationship between the French BLEU score of 41.0 and training duration. Citation 2 provides contextual support for the P100 hardware and reported duration, although its opening duration statement follows the English-to-German results."
+    },
+    "q008": {
+      "correct": true,
+      "faithful": null,
+      "notes": "Correct generation-stage refusal. Retrieved passages describe the original Transformer architecture but do not establish the architecture of GPT-4. No unsupported answer or citations were returned."
+    },
+    "q009": {
+      "correct": true,
+      "faithful": null,
+      "notes": "Correct retrieval-stage refusal for an unrelated cooking question. Selected similarity of approximately 0.516646 remained below the 0.65 guardrail threshold. No answer generation was performed."
+    },
+    "q010": {
+      "correct": true,
+      "faithful": null,
+      "notes": "Correct retrieval-stage refusal for Gemini API pricing, which is outside the document's scope. Selected similarity of approximately 0.548294 remained below the guardrail threshold. No answer generation was performed."
+    },
+    "q011": {
+      "correct": false,
+      "faithful": null,
+      "notes": "Known false refusal persists. The expected answer is six encoder layers. Retrieved chunks 9, 18, 13, 46 and 37 do not contain the required encoder layer count, despite retrieving gold page 2. Answer-bearing chunks 19 and 20 are absent from the final context. Original similarity of approximately 0.714496 exceeded the 0.67 rewrite threshold, so rewriting was skipped. Generation appropriately refused based on insufficient retrieved evidence, but the overall answerable-question outcome remains incorrect."
+    },
+    "q012": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct representation width of 512 for model sub-layer and embedding outputs. Citation 1 directly supports the complete answer on page 3."
+    },
+    "q013": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct explanation that the Transformer avoids recurrent connections by relying on attention mechanisms. Citation 3 directly supports the answer. Repetition of the same inline citation is redundant but does not introduce unsupported claims."
+    },
+    "q014": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct encoder-decoder cross-attention explanation after an accepted query rewrite. Citation 2 establishes the decoder queries and encoder keys and values, while citation 4 establishes multi-head attention over encoder output. Citation 5 provides general architectural context. Page 5 contains directly relevant evidence and should be considered for future gold-page annotations."
+    },
+    "q015": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct model dimension of 512 after an accepted query rewrite. Citations 2 and 4 directly establish the value on page 3. No retry-specific conclusion is made from the available evaluation report."
+    },
+    "q016": {
+      "correct": true,
+      "faithful": true,
+      "notes": "Correct training hardware of eight NVIDIA P100 GPUs. Citation 1 on page 7 directly identifies the hardware and describes training of the big model. Citation 5 on page 8 corroborates the GPU count and hardware type. Page 7 should be considered for future gold-page annotations."
+    },
+    "q017": {
+      "correct": true,
+      "faithful": null,
+      "notes": "Correct retrieval-stage refusal for GPT-4 parameter count. The selected similarity of approximately 0.639092 remained below the 0.65 guardrail threshold after the rewriting attempt. No rewritten query was accepted and no answer generation was performed."
+    },
+    "q018": {
+      "correct": true,
+      "faithful": null,
+      "notes": "Correct generation-stage refusal. Retrieved evidence describes computational training cost in FLOPs, hardware and training duration, but does not establish a monetary cost in US dollars. The system did not invent a monetary estimate."
+    }
+  }
+}

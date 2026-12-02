@@ -52,6 +52,8 @@ class RAGService:
         document_hint: str = "",
         rewriting_enabled: bool = (settings.query_rewriting_enabled),
         similarity_threshold: float = (settings.similarity_threshold),
+        *,
+        workspace_id: UUID,
     ) -> tuple[str, list[dict]]:
 
         if self._closed:
@@ -77,6 +79,7 @@ class RAGService:
             document_hint=document_hint,
             rewriting_enabled=rewriting_enabled,
             similarity_threshold=similarity_threshold,
+            workspace_id=workspace_id,
         )
 
         # Step 2: Refuse when retrieval does

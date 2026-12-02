@@ -18,6 +18,10 @@ from app.services.ingestion_service import IngestionService
 
 from app.services.rag_service import RAGService
 
+from app.core.exceptions import NotFoundError
+
+from app.repositories.workspace_repository import WorkspaceRepository
+
 
 def positive_integer(value):
 
@@ -40,6 +44,15 @@ def parse_document_id(value):
 
     except ValueError:
         raise argparse.ArgumentTypeError("Invalid document UUID")
+
+
+def parse_workspace_id(value):
+
+    try:
+        return UUID(value)
+
+    except ValueError:
+        raise argparse.ArgumentTypeError("Invalid workspace UUID")
 
 
 def print_answer(answer, citations, latency_ms):
@@ -77,15 +90,27 @@ def print_answer(answer, citations, latency_ms):
     print(f"\nLatency: {latency_ms:.2f} ms")
 
 
-def resolve_document(document_id):
+def resolve_document(
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        if workspaces.get_by_id(workspace_id) is None:
+            raise NotFoundError("Workspace not found")
+
         repository = DocumentRepository(session)
 
-        document = repository.get_by_id(document_id)
+        document = repository.get_by_id(
+            document_id,
+            workspace_id=workspace_id,
+        )
 
         if document is None:
-            raise ValueError(f"Document not found: {document_id}")
+            raise NotFoundError("Document not found in workspace")
 
         return document.id, document.filename
 
@@ -96,17 +121,24 @@ def handle_ingest(args):
 
     print("File:", file_path)
 
+    print("Workspace ID:", args.workspace_id)
+
     start = time.perf_counter()
 
     service = IngestionService()
 
-    result = service.ingest_document(file_path)
+    result = service.ingest_document(
+        file_path,
+        workspace_id=args.workspace_id,
+    )
 
     elapsed_ms = (time.perf_counter() - start) * 1000
 
     print("\nINGESTION RESULT")
 
     print("-" * 60)
+
+    print("Workspace ID:", result.workspace_id)
 
     print("Document ID:", result.document_id)
 
@@ -124,19 +156,36 @@ def handle_ingest(args):
 def handle_documents(args):
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        workspace = workspaces.get_by_id(args.workspace_id)
+
+        if workspace is None:
+            raise NotFoundError("Workspace not found")
+
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        total_documents = documents.count_documents()
+        total_documents = documents.count_documents(workspace_id=args.workspace_id)
 
-        total_chunks = chunks.count_chunks()
+        total_chunks = chunks.count_chunks(
+            workspace_id=args.workspace_id,
+        )
 
-        records = documents.list_documents(limit=args.limit, offset=args.offset)
+        records = documents.list_documents(
+            workspace_id=args.workspace_id,
+            limit=args.limit,
+            offset=args.offset,
+        )
 
         print("\nDOCUMENT COLLECTION")
 
         print("=" * 60)
+
+        print("Workspace:", workspace.name)
+
+        print("Workspace ID:", workspace.id)
 
         print("Total documents:", total_documents)
 
@@ -153,7 +202,13 @@ def handle_documents(args):
 
             print("Pages:", document.total_pages)
 
-            print("Chunks:", chunks.count_by_document(document.id))
+            print(
+                "Chunks:",
+                chunks.count_by_document(
+                    document.id,
+                    workspace_id=args.workspace_id,
+                ),
+            )
 
             print("Embedding model:", document.embedding_model)
 
@@ -174,6 +229,7 @@ def execute_question(service, question, args):
         document_id=args.document_id,
         document_hint=args.document_hint,
         rewriting_enabled=(settings.query_rewriting_enabled and not args.no_rewrite),
+        workspace_id=args.workspace_id,
     )
 
     elapsed_ms = (time.perf_counter() - start) * 1000
@@ -183,7 +239,12 @@ def execute_question(service, question, args):
 
 def handle_ask(args):
 
-    document_id, filename = resolve_document(args.document_id)
+    document_id, filename = resolve_document(
+        args.document_id,
+        workspace_id=args.workspace_id,
+    )
+
+    print("Workspace ID:", args.workspace_id)
 
     print("Document:", filename)
 
@@ -192,12 +253,19 @@ def handle_ask(args):
     print("Question:", args.question)
 
     with RAGService() as service:
-        execute_question(service, args.question, args)
+        execute_question(
+            service,
+            args.question,
+            args,
+        )
 
 
 def handle_chat(args):
 
-    document_id, filename = resolve_document(args.document_id)
+    document_id, filename = resolve_document(
+        args.document_id,
+        workspace_id=args.workspace_id,
+    )
 
     print("\n" + "=" * 60)
 
@@ -206,6 +274,8 @@ def handle_chat(args):
     print("Interactive RAG session")
 
     print("=" * 60)
+
+    print("Workspace ID:", args.workspace_id)
 
     print("Document:", filename)
 
@@ -239,6 +309,13 @@ def handle_chat(args):
 
 
 def add_retrieval_arguments(parser):
+
+    parser.add_argument(
+        "--workspace-id",
+        type=parse_workspace_id,
+        required=True,
+        help="UUID of the workspace to search",
+    )
 
     parser.add_argument(
         "--document-id",
@@ -280,11 +357,25 @@ def build_parser():
 
     ingest.add_argument("file", help="Path to the PDF file")
 
+    ingest.add_argument(
+        "--workspace-id",
+        type=parse_workspace_id,
+        required=True,
+        help="UUID of the workspace that will own the document",
+    )
+
     ingest.set_defaults(handler=handle_ingest)
 
     # List stored documents.
 
     documents = commands.add_parser("documents", help="List stored documents")
+
+    documents.add_argument(
+        "--workspace-id",
+        type=parse_workspace_id,
+        required=True,
+        help="UUID of the workspace whose documents will be listed",
+    )
 
     documents.add_argument("--limit", type=positive_integer, default=100)
 
@@ -328,6 +419,11 @@ def main(argv=None):
         print("\nOperation interrupted.")
 
         return 130
+
+    except NotFoundError as error:
+        print(f"\nResource error: {error}", file=sys.stderr)
+
+        return 1
 
     except ValueError as error:
         print(f"\nInput error: {error}", file=sys.stderr)

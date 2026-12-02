@@ -38,6 +38,8 @@ class RetrievalRepository:
         query_embedding,
         top_k: int = settings.top_k,
         document_id: UUID | None = None,
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
         if top_k <= 0:
@@ -47,15 +49,19 @@ class RetrievalRepository:
 
         distance = Chunk.embedding.cosine_distance(query_vector)
 
-        statement = select(
-            Chunk.id.label("chunk_id"),
-            Chunk.document_id,
-            Document.filename,
-            Chunk.page_number.label("page"),
-            Chunk.chunk_index,
-            Chunk.content.label("text"),
-            (1 - distance).label("score"),
-        ).join(Document, Chunk.document_id == Document.id)
+        statement = (
+            select(
+                Chunk.id.label("chunk_id"),
+                Chunk.document_id,
+                Document.filename,
+                Chunk.page_number.label("page"),
+                Chunk.chunk_index,
+                Chunk.content.label("text"),
+                (1 - distance).label("score"),
+            )
+            .join(Document, Chunk.document_id == Document.id)
+            .where(Document.workspace_id == workspace_id)
+        )
 
         if document_id is not None:
             statement = statement.where(Chunk.document_id == document_id)
@@ -71,6 +77,8 @@ class RetrievalRepository:
         question: str,
         top_k: int = settings.top_k,
         document_id: UUID | None = None,
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
         if top_k <= 0:
@@ -143,9 +151,14 @@ class RetrievalRepository:
 
                 WHERE
                     c.search_vector @@ sq.query
+                    AND d.workspace_id = :workspace_id
             """
 
-            params = {"question": question, "top_k": top_k}
+            params = {
+                "question": question,
+                "top_k": top_k,
+                "workspace_id": workspace_id,
+            }
 
             if document_id is not None:
                 sql += """
@@ -183,7 +196,12 @@ class RetrievalRepository:
         return execute_search(relaxed_query)
 
     def get_vector_scores(
-        self, chunk_ids: list[int], query_embedding, document_id: UUID | None = None
+        self,
+        chunk_ids: list[int],
+        query_embedding,
+        document_id: UUID | None = None,
+        *,
+        workspace_id: UUID,
     ) -> dict[int, float]:
 
         if not chunk_ids:
@@ -193,9 +211,20 @@ class RetrievalRepository:
 
         distance = Chunk.embedding.cosine_distance(query_vector)
 
-        statement = select(
-            Chunk.id.label("chunk_id"), (1 - distance).label("score")
-        ).where(Chunk.id.in_(chunk_ids))
+        statement = (
+            select(
+                Chunk.id.label("chunk_id"),
+                (1 - distance).label("score"),
+            )
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.id.in_(chunk_ids),
+                Document.workspace_id == workspace_id,
+            )
+        )
 
         if document_id is not None:
             statement = statement.where(Chunk.document_id == document_id)
@@ -205,19 +234,27 @@ class RetrievalRepository:
         return {row["chunk_id"]: float(row["score"]) for row in results}
 
     def populate_missing_vector_scores(
-        self, chunks: list[dict], query_embedding, document_id: UUID | None = None
+        self,
+        chunks: list[dict],
+        query_embedding,
+        document_id: UUID | None = None,
+        *,
+        workspace_id: UUID,
     ) -> list[dict]:
 
-        missing_ids = [chunk["chunk_id"] for chunk in chunks if "score" not in chunk]
-
-        if not missing_ids:
+        if not chunks:
             return chunks
 
+        chunk_ids = list(dict.fromkeys(chunk["chunk_id"] for chunk in chunks))
+
         score_map = self.get_vector_scores(
-            missing_ids, query_embedding, document_id=document_id
+            chunk_ids,
+            query_embedding,
+            document_id=document_id,
+            workspace_id=workspace_id,
         )
 
-        for chunk_id in missing_ids:
+        for chunk_id in chunk_ids:
             if chunk_id not in score_map:
                 raise RuntimeError(f"Missing chunk: {chunk_id}")
 

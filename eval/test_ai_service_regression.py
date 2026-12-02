@@ -1,8 +1,10 @@
+import argparse
 import sys
 import re
 import time
 
 from pathlib import Path
+from uuid import UUID
 
 import numpy as np
 
@@ -23,15 +25,12 @@ from app.db.session import engine, SessionLocal
 from app.integrations.gemini import GeminiClient
 
 from app.repositories.document_repository import DocumentRepository
-
 from app.repositories.chunk_repository import ChunkRepository
-
+from app.repositories.workspace_repository import WorkspaceRepository
 from app.repositories.retrieval_repository import RetrievalRepository
 
 from app.services.embedding_service import EmbeddingService
-
 from app.services.generation_service import GenerationService
-
 from app.services.citation_service import CitationService
 
 
@@ -44,7 +43,7 @@ TEST_CASES = [
     },
     {
         "id": "T2",
-        "question": ("What is the value of dmodel?"),
+        "question": "What is the value of dmodel?",
         "answer_pattern": r"\b512\b",
         "answerable": True,
     },
@@ -58,7 +57,7 @@ TEST_CASES = [
     },
     {
         "id": "T4",
-        "question": ("How do I prepare chicken biryani?"),
+        "question": "How do I prepare chicken biryani?",
         "answer_pattern": None,
         "answerable": False,
     },
@@ -82,7 +81,10 @@ class CountingGeminiClient(GeminiClient):
 
         self.embedding_calls += 1
 
-        return super().embed(texts, task_type)
+        return super().embed(
+            texts,
+            task_type,
+        )
 
     def generate(self, prompt):
 
@@ -95,37 +97,116 @@ class CountingGeminiClient(GeminiClient):
         return super().generate(prompt)
 
 
-def get_database_counts():
+def get_database_state(*, workspace_id: UUID):
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        return (documents.count_documents(), chunks.count_chunks())
+        workspace = workspaces.get_by_id(workspace_id)
 
+        assert workspace is not None
 
-def get_document_id():
+        document_count = documents.count_documents(
+            workspace_id=workspace_id,
+        )
 
-    with SessionLocal() as session:
-        repository = DocumentRepository(session)
+        assert document_count == 1
 
-        assert repository.count_documents() == 1
+        records = documents.list_documents(
+            workspace_id=workspace_id,
+        )
 
-        document = repository.list_documents()[0]
+        assert len(records) == 1
+
+        document = records[0]
 
         assert document.filename == "sample.pdf"
 
-        return document.id
+        assert document.workspace_id == workspace_id
+
+        chunk_count = chunks.count_chunks(
+            workspace_id=workspace_id,
+        )
+
+        assert chunk_count == 86
+
+        assert (
+            chunks.count_by_document(
+                document.id,
+                workspace_id=workspace_id,
+            )
+            == chunk_count
+        )
+
+        return {
+            "workspace_id": workspace_id,
+            "document_id": document.id,
+            "file_hash": document.file_hash,
+            "documents": document_count,
+            "chunks": chunk_count,
+            "embedding_model": document.embedding_model,
+            "chunk_size": document.chunk_size,
+            "chunk_overlap": document.chunk_overlap,
+        }
 
 
-def verify_citation_integrity(answer, citations, retrieved_chunks, document_id):
+def verify_retrieved_chunk_scope(
+    retrieved_chunks,
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
-    inline_references = {int(number) for number in re.findall(r"\[(\d+)\]", answer)}
+    with SessionLocal() as session:
+        repository = ChunkRepository(session)
+
+        for source in retrieved_chunks:
+            assert source["document_id"] == document_id
+
+            stored = repository.get_by_id(
+                source["chunk_id"],
+                workspace_id=workspace_id,
+            )
+
+            assert stored is not None
+
+            assert stored.document_id == document_id
+
+            assert stored.content == source["text"]
+
+            assert stored.page_number == source["page"]
+
+            assert stored.chunk_index == source["chunk_index"]
+
+    assert engine.pool.checkedout() == 0
+
+    print("Retrieved chunk ownership: VERIFIED")
+
+
+def verify_citation_integrity(
+    answer,
+    citations,
+    retrieved_chunks,
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
+
+    inline_references = {
+        int(number)
+        for number in re.findall(
+            r"\[(\d+)\]",
+            answer,
+        )
+    }
 
     metadata_references = {citation["citation"] for citation in citations}
 
-    assert inline_references == (metadata_references)
+    assert inline_references == metadata_references
 
     assert len(citations) == len(metadata_references)
 
@@ -139,26 +220,48 @@ def verify_citation_integrity(answer, citations, retrieved_chunks, document_id):
 
             source = retrieved_chunks[citation_number - 1]
 
-            stored = repository.get_by_id(source["chunk_id"])
+            assert source["document_id"] == document_id
+
+            stored = repository.get_by_id(
+                source["chunk_id"],
+                workspace_id=workspace_id,
+            )
 
             assert stored is not None
 
             assert stored.document_id == document_id
 
-            assert citation["filename"] == (source["filename"])
+            assert citation["filename"] == source["filename"]
 
-            assert citation["page"] == (stored.page_number)
+            assert citation["page"] == stored.page_number == source["page"]
 
-            assert citation["chunk_index"] == (stored.chunk_index)
+            assert (
+                citation["chunk_index"] == stored.chunk_index == source["chunk_index"]
+            )
 
-            assert citation["text"] == (stored.content)
+            assert citation["text"] == stored.content == source["text"]
 
-            assert np.isclose(citation["score"], source["score"], rtol=0, atol=1e-6)
+            assert np.isclose(
+                citation["score"],
+                source["score"],
+                rtol=0,
+                atol=1e-6,
+            )
 
     print("Citation database integrity: PASSED")
 
+    print("Citation workspace ownership: VERIFIED")
 
-def run_test_case(case, document_id, embedding_service, generation_service, gemini):
+
+def run_test_case(
+    case,
+    document_id: UUID,
+    embedding_service,
+    generation_service,
+    gemini,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n" + "-" * 60)
 
@@ -180,7 +283,12 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
 
     assert len(query_embedding) == (settings.embedding_dimensions)
 
-    # Step 2: Retrieve relevant database chunks.
+    assert np.all(np.isfinite(query_embedding))
+
+    assert np.any(query_embedding)
+
+    # Step 2: Retrieve relevant database chunks
+    # within the selected workspace and document.
 
     start = time.perf_counter()
 
@@ -188,7 +296,10 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
         repository = RetrievalRepository(session)
 
         retrieved_chunks = repository.vector_search(
-            query_embedding, top_k=settings.top_k, document_id=document_id
+            query_embedding,
+            top_k=settings.top_k,
+            document_id=document_id,
+            workspace_id=workspace_id,
         )
 
     retrieval_ms = (time.perf_counter() - start) * 1000
@@ -199,13 +310,29 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
 
     assert all(chunk["document_id"] == document_id for chunk in retrieved_chunks)
 
+    # Verify the ownership and content of every
+    # retrieved chunk before answer generation.
+
+    verification_start = time.perf_counter()
+
+    verify_retrieved_chunk_scope(
+        retrieved_chunks,
+        document_id,
+        workspace_id=workspace_id,
+    )
+
+    verification_seconds = time.perf_counter() - verification_start
+
     top_score = retrieved_chunks[0]["score"]
 
     print("Retrieved chunks:", len(retrieved_chunks))
 
     print(f"Top similarity: {top_score:.6f}")
 
-    print("Similarity threshold:", settings.similarity_threshold)
+    print(
+        "Similarity threshold:",
+        settings.similarity_threshold,
+    )
 
     # Step 3: Apply similarity guardrail.
 
@@ -216,7 +343,10 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
 
         raw_answer = REFUSAL_MESSAGE
 
-        answer, citations = CitationService.validate_citations(raw_answer, [])
+        answer, citations = CitationService.validate_citations(
+            raw_answer,
+            [],
+        )
 
         assert gemini.generation_calls == (generation_calls_before)
 
@@ -228,7 +358,8 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
         start = time.perf_counter()
 
         raw_answer = generation_service.generate_answer(
-            case["question"], retrieved_chunks
+            case["question"],
+            retrieved_chunks,
         )
 
         generation_ms = (time.perf_counter() - start) * 1000
@@ -236,10 +367,16 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
         # Step 5: Normalize and validate citations.
 
         answer, citations = CitationService.validate_citations(
-            raw_answer, retrieved_chunks
+            raw_answer,
+            retrieved_chunks,
         )
 
-    total_ms = (time.perf_counter() - total_start) * 1000
+        assert gemini.generation_calls == (generation_calls_before + 1)
+
+    # Exclude the additional test-only ownership
+    # verification from the pipeline latency.
+
+    total_ms = (time.perf_counter() - total_start - verification_seconds) * 1000
 
     print("\nRaw answer:", raw_answer)
 
@@ -260,13 +397,23 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
     if case["answerable"]:
         assert answer != REFUSAL_MESSAGE, f"False refusal for {case['id']}"
 
-        assert re.search(case["answer_pattern"], answer, re.IGNORECASE), (
-            f"Expected answer pattern missing for {case['id']}"
-        )
+        assert re.search(
+            case["answer_pattern"],
+            answer,
+            re.IGNORECASE,
+        ), f"Expected answer pattern missing for {case['id']}"
 
         assert citations
 
-        verify_citation_integrity(answer, citations, retrieved_chunks, document_id)
+        verify_citation_integrity(
+            answer,
+            citations,
+            retrieved_chunks,
+            document_id,
+            workspace_id=workspace_id,
+        )
+
+        print("Expected answer pattern: VERIFIED")
 
     else:
         assert answer == REFUSAL_MESSAGE
@@ -285,6 +432,8 @@ def run_test_case(case, document_id, embedding_service, generation_service, gemi
 
     print(f"Pipeline total: {total_ms:.2f} ms")
 
+    print(f"Test-only ownership verification: {verification_seconds * 1000:.2f} ms")
+
     assert engine.pool.checkedout() == 0
 
     print(f"{case['id']}: PASSED")
@@ -300,9 +449,15 @@ def test_empty_context(generation_service, gemini):
 
     calls_before = gemini.generation_calls
 
-    raw_answer = generation_service.generate_answer("What is the Transformer?", [])
+    raw_answer = generation_service.generate_answer(
+        "What is the Transformer?",
+        [],
+    )
 
-    answer, citations = CitationService.validate_citations(raw_answer, [])
+    answer, citations = CitationService.validate_citations(
+        raw_answer,
+        [],
+    )
 
     assert answer == REFUSAL_MESSAGE
 
@@ -334,13 +489,40 @@ def test_legacy_independence():
 
 def main():
 
-    initial_counts = get_database_counts()
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped AI service regression"
+    )
 
-    assert initial_counts == (1, 86)
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
 
-    document_id = get_document_id()
+    args = parser.parse_args()
 
-    print("AI service integration regression")
+    workspace_id = args.workspace_id
+
+    initial_state = get_database_state(
+        workspace_id=workspace_id,
+    )
+
+    document_id = initial_state["document_id"]
+
+    assert initial_state["documents"] == 1
+
+    assert initial_state["chunks"] == 86
+
+    assert initial_state["embedding_model"] == settings.embedding_model
+
+    assert initial_state["chunk_size"] == settings.chunk_size
+
+    assert initial_state["chunk_overlap"] == settings.chunk_overlap
+
+    print("WORKSPACE-SCOPED AI SERVICE REGRESSION")
+
+    print("Workspace ID:", workspace_id)
 
     print("Document ID:", document_id)
 
@@ -367,12 +549,20 @@ def main():
 
             for case in TEST_CASES:
                 latency = run_test_case(
-                    case, document_id, embedding_service, generation_service, gemini
+                    case,
+                    document_id,
+                    embedding_service,
+                    generation_service,
+                    gemini,
+                    workspace_id=workspace_id,
                 )
 
                 latencies.append(latency)
 
-            test_empty_context(generation_service, gemini)
+            test_empty_context(
+                generation_service,
+                gemini,
+            )
 
         print("\n" + "=" * 60)
 
@@ -403,15 +593,17 @@ def main():
 
     print("\nFinal database integrity")
 
-    final_counts = get_database_counts()
+    final_state = get_database_state(
+        workspace_id=workspace_id,
+    )
 
-    assert final_counts == initial_counts
+    assert final_state == initial_state
 
     assert engine.pool.checkedout() == 0
 
-    print("Documents:", final_counts[0])
+    print("Documents:", final_state["documents"])
 
-    print("Chunks:", final_counts[1])
+    print("Chunks:", final_state["chunks"])
 
     print("Checked-out connections: 0")
 

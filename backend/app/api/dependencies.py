@@ -27,6 +27,15 @@ def get_db() -> Generator[Session, None, None]:
 DatabaseSession = Annotated[Session, Depends(get_db)]
 
 
+def get_security_db() -> Generator[Session, None, None]:
+
+    with SessionLocal() as session:
+        yield session
+
+
+SecurityDatabaseSession = Annotated[Session, Depends(get_security_db)]
+
+
 bearer_scheme = HTTPBearer(
     scheme_name="BearerAuth", bearerFormat="JWT", auto_error=False
 )
@@ -37,7 +46,9 @@ BearerCredentials = Annotated[
 ]
 
 
-def get_current_user(credentials: BearerCredentials, db: DatabaseSession) -> User:
+def get_current_user(
+    credentials: BearerCredentials, db: SecurityDatabaseSession
+) -> User:
 
     if credentials is None:
         raise UnauthorizedError("Authentication required")

@@ -2,7 +2,16 @@ from datetime import datetime
 from uuid import UUID
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Text, Integer, DateTime, CheckConstraint, UniqueConstraint, text
+from sqlalchemy import (
+    Text,
+    Integer,
+    DateTime,
+    CheckConstraint,
+    UniqueConstraint,
+    text,
+    ForeignKey,
+    Index,
+)
 
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
@@ -19,18 +28,33 @@ class Document(Base):
     __tablename__ = "documents"
 
     __table_args__ = (
-        UniqueConstraint("file_hash", name="documents_file_hash_key"),
+        UniqueConstraint(
+            "workspace_id",
+            "file_hash",
+            name="uq_documents_workspace_file_hash",
+        ),
         CheckConstraint("total_pages > 0", name="documents_total_pages_check"),
         CheckConstraint("chunk_size > 0", name="documents_chunk_size_check"),
         CheckConstraint(
             "chunk_overlap >= 0 AND chunk_overlap < chunk_size", name="documents_check"
         ),
+        Index("ix_documents_workspace_id", "workspace_id"),
     )
 
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         primary_key=True,
         server_default=text("gen_random_uuid()"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey(
+            "workspaces.id",
+            name="fk_documents_workspace_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
     )
 
     filename: Mapped[str] = mapped_column(Text, nullable=False)

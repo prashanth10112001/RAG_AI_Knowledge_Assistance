@@ -1,2 +1,5 @@
 from app.repositories.user_repository import UserRepository
 from app.repositories.refresh_session_repository import RefreshSessionRepository
+from app.repositories.workspace_repository import WorkspaceRepository
+
+from app.repositories.workspace_member_repository import WorkspaceMemberRepository

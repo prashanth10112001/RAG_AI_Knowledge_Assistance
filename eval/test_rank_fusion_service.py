@@ -1,7 +1,10 @@
+import argparse
 import sys
 import math
+
 from copy import deepcopy
 from pathlib import Path
+from uuid import UUID
 
 import numpy as np
 
@@ -15,7 +18,11 @@ from app.core.config import settings
 
 from app.db.session import engine, SessionLocal
 
+from app.repositories.document_repository import DocumentRepository
+
 from app.repositories.chunk_repository import ChunkRepository
+
+from app.repositories.workspace_repository import WorkspaceRepository
 
 from app.repositories.retrieval_repository import RetrievalRepository
 
@@ -99,7 +106,12 @@ def test_score_calculation():
     for chunk_id, expected in expected_scores.items():
         actual = score_map[chunk_id]
 
-        assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+        assert math.isclose(
+            actual,
+            expected,
+            rel_tol=0,
+            abs_tol=1e-12,
+        )
 
         print(f"Chunk {chunk_id} | Expected: {expected:.8f} | Actual: {actual:.8f}")
 
@@ -174,10 +186,13 @@ def test_tie_breaking():
     print("\n6. Deterministic tie-breaking")
 
     fused = RankFusionService.reciprocal_rank_fusion(
-        [[{"chunk_id": 30}], [{"chunk_id": 10}]]
+        [
+            [{"chunk_id": 30}],
+            [{"chunk_id": 10}],
+        ]
     )
 
-    assert fused[0]["rrf_score"] == (fused[1]["rrf_score"])
+    assert fused[0]["rrf_score"] == fused[1]["rrf_score"]
 
     assert get_chunk_ids(fused) == [10, 30]
 
@@ -200,11 +215,11 @@ def test_empty_rank_lists():
 
     fused = RankFusionService.reciprocal_rank_fusion([vector, []])
 
-    assert get_chunk_ids(fused) == (get_chunk_ids(vector))
+    assert get_chunk_ids(fused) == get_chunk_ids(vector)
 
     fused = RankFusionService.reciprocal_rank_fusion([[], vector])
 
-    assert get_chunk_ids(fused) == (get_chunk_ids(vector))
+    assert get_chunk_ids(fused) == get_chunk_ids(vector)
 
     print("Empty ranked lists: PASSED")
 
@@ -217,7 +232,10 @@ def test_invalid_configuration():
 
     for invalid_k in [0, -1, -60]:
         try:
-            RankFusionService.reciprocal_rank_fusion([], k=invalid_k)
+            RankFusionService.reciprocal_rank_fusion(
+                [],
+                k=invalid_k,
+            )
 
         except ValueError as error:
             print(f"k={invalid_k} rejected:", error)
@@ -244,10 +262,14 @@ def test_original_parity():
     ]
 
     for index, rank_lists in enumerate(cases, start=1):
-        old = original_rrf(deepcopy(rank_lists), k=settings.rrf_k)
+        old = original_rrf(
+            deepcopy(rank_lists),
+            k=settings.rrf_k,
+        )
 
         new = RankFusionService.reciprocal_rank_fusion(
-            deepcopy(rank_lists), k=settings.rrf_k
+            deepcopy(rank_lists),
+            k=settings.rrf_k,
         )
 
         assert old == new, f"RRF parity mismatch in case {index}"
@@ -257,29 +279,100 @@ def test_original_parity():
     print("Original RRF parity: PASSED")
 
 
-def test_database_integration():
+def test_database_integration(*, workspace_id: UUID):
 
     print("\n10. Real database RRF integration")
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        documents = DocumentRepository(session)
+
         chunks = ChunkRepository(session)
 
         repository = RetrievalRepository(session)
 
-        source = chunks.get_by_id(20)
+        # Validate the selected research workspace.
 
-        assert source is not None
+        workspace = workspaces.get_by_id(workspace_id)
 
-        query_vector = np.asarray(source.embedding, dtype=np.float32)
+        assert workspace is not None
 
-        document_id = source.document_id
-
-        vector_results = repository.vector_search(
-            query_vector, top_k=settings.candidate_k, document_id=document_id
+        document_count = documents.count_documents(
+            workspace_id=workspace_id,
         )
 
+        assert document_count == 1
+
+        records = documents.list_documents(
+            workspace_id=workspace_id,
+        )
+
+        assert len(records) == 1
+
+        document = records[0]
+
+        assert document.filename == "sample.pdf"
+
+        assert document.workspace_id == workspace_id
+
+        document_id = document.id
+
+        initial_chunk_count = chunks.count_by_document(
+            document_id,
+            workspace_id=workspace_id,
+        )
+
+        assert initial_chunk_count == 86
+
+        # Dynamically select a source chunk instead
+        # of assuming that chunk ID 20 always exists.
+
+        source_chunks = chunks.list_by_document(
+            document_id,
+            workspace_id=workspace_id,
+            limit=1,
+        )
+
+        assert len(source_chunks) == 1
+
+        source = source_chunks[0]
+
+        assert source.document_id == document_id
+
+        query_vector = np.asarray(
+            source.embedding,
+            dtype=np.float32,
+        )
+
+        assert query_vector.shape == (settings.embedding_dimensions,)
+
+        assert np.all(np.isfinite(query_vector))
+
+        assert np.any(query_vector)
+
+        print("Workspace ID:", workspace_id)
+
+        print("Document ID:", document_id)
+
+        print("Source chunk ID:", source.id)
+
+        # Workspace-scoped vector retrieval.
+
+        vector_results = repository.vector_search(
+            query_vector,
+            top_k=settings.candidate_k,
+            document_id=document_id,
+            workspace_id=workspace_id,
+        )
+
+        # Workspace-scoped keyword retrieval.
+
         keyword_results = repository.keyword_search(
-            "encoder layers", top_k=settings.candidate_k, document_id=document_id
+            "encoder layers",
+            top_k=settings.candidate_k,
+            document_id=document_id,
+            workspace_id=workspace_id,
         )
 
         keyword_results = [
@@ -290,29 +383,120 @@ def test_database_integration():
 
         assert keyword_results
 
-        assert vector_results[0]["chunk_id"] == 20
+        assert len(vector_results) == settings.candidate_k
 
-        ranked_lists = [vector_results, keyword_results]
+        # The source embedding should have
+        # approximately 1.0 cosine similarity.
 
-        old_fused = original_rrf(deepcopy(ranked_lists), k=settings.rrf_k)
+        assert math.isclose(
+            vector_results[0]["score"],
+            1.0,
+            rel_tol=0,
+            abs_tol=1e-6,
+        )
+
+        assert source.id in get_chunk_ids(vector_results)
+
+        # Validate candidate document scope
+        # before passing results into RRF.
+
+        assert all(chunk["document_id"] == document_id for chunk in vector_results)
+
+        assert all(chunk["document_id"] == document_id for chunk in keyword_results)
+
+        ranked_lists = [
+            vector_results,
+            keyword_results,
+        ]
+
+        original_ranked_lists = deepcopy(ranked_lists)
+
+        # Compare the pure ranking implementations.
+
+        old_fused = original_rrf(
+            deepcopy(ranked_lists),
+            k=settings.rrf_k,
+        )
 
         new_fused = RankFusionService.reciprocal_rank_fusion(
-            deepcopy(ranked_lists), k=settings.rrf_k
+            ranked_lists,
+            k=settings.rrf_k,
         )
 
         assert old_fused == new_fused
 
+        assert ranked_lists == original_ranked_lists
+
+        fused_ids = get_chunk_ids(new_fused)
+
+        assert len(fused_ids) == len(set(fused_ids))
+
+        expected_ids = set(get_chunk_ids(vector_results)) | set(
+            get_chunk_ids(keyword_results)
+        )
+
+        assert set(fused_ids) == expected_ids
+
+        assert all(chunk["document_id"] == document_id for chunk in new_fused)
+
+        # Select the final top-K candidates.
+
         top_chunks = new_fused[: settings.top_k]
 
+        original_top_ids = get_chunk_ids(top_chunks)
+
+        existing_scores = {
+            chunk["chunk_id"]: chunk["score"]
+            for chunk in top_chunks
+            if "score" in chunk
+        }
+
+        # Workspace-scoped vector score enrichment.
+
         top_chunks = repository.populate_missing_vector_scores(
-            top_chunks, query_vector, document_id=document_id
+            top_chunks,
+            query_vector,
+            document_id=document_id,
+            workspace_id=workspace_id,
         )
 
         assert len(top_chunks) == settings.top_k
 
         assert all("score" in chunk for chunk in top_chunks)
 
+        assert all(math.isfinite(chunk["score"]) for chunk in top_chunks)
+
         assert all(chunk["document_id"] == document_id for chunk in top_chunks)
+
+        # Score enrichment must not change RRF order.
+
+        assert get_chunk_ids(top_chunks) == original_top_ids
+
+        for chunk in top_chunks:
+            chunk_id = chunk["chunk_id"]
+
+            # Previously calculated vector scores
+            # must remain unchanged.
+
+            if chunk_id in existing_scores:
+                assert chunk["score"] == existing_scores[chunk_id]
+
+            # Independently verify persisted ownership.
+
+            stored_chunk = chunks.get_by_id(
+                chunk_id,
+                workspace_id=workspace_id,
+            )
+
+            assert stored_chunk is not None
+
+            assert stored_chunk.document_id == document_id
+
+            assert stored_chunk.content == chunk["text"]
+
+            assert stored_chunk.page_number == chunk["page"]
+
+            assert stored_chunk.chunk_index == chunk["chunk_index"]
 
         print("Vector candidates:", len(vector_results))
 
@@ -331,18 +515,61 @@ def test_database_integration():
                 f" | Cosine {chunk['score']:.6f}"
             )
 
-        assert chunks.count_chunks() == 86
+        # Verify the research collection is unchanged.
+
+        assert (
+            documents.count_documents(
+                workspace_id=workspace_id,
+            )
+            == document_count
+        )
+
+        assert (
+            chunks.count_by_document(
+                document_id,
+                workspace_id=workspace_id,
+            )
+            == initial_chunk_count
+        )
+
+        assert (
+            chunks.count_chunks(
+                workspace_id=workspace_id,
+            )
+            == 86
+        )
 
     assert engine.pool.checkedout() == 0
 
     print("Database RRF parity: PASSED")
 
+    print("Input metadata preservation: PASSED")
+
     print("Missing vector scores: PASSED")
+
+    print("RRF ranking preservation: PASSED")
+
+    print("Workspace ownership verification: PASSED")
 
     print("Database integrity: PASSED")
 
 
 def main():
+
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped rank fusion regression"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
+
+    args = parser.parse_args()
+
+    workspace_id = args.workspace_id
 
     test_configuration()
 
@@ -362,7 +589,13 @@ def main():
 
     test_original_parity()
 
-    test_database_integration()
+    test_database_integration(
+        workspace_id=workspace_id,
+    )
+
+    assert engine.pool.checkedout() == 0
+
+    print("\nAll connections returned to pool")
 
     print("\n" + "=" * 60)
 

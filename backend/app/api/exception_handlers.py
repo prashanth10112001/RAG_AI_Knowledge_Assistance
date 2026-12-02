@@ -173,6 +173,10 @@ VALIDATION_MESSAGES = {
     "extra_forbidden": "Unexpected field",
     "value_error": "Invalid value",
     "greater_than": "Value must exceed the minimum allowed",
+    "literal_error": "Value is not an allowed option",
+    "enum": "Value is not an allowed option",
+    "uuid_parsing": "Invalid UUID",
+    "uuid_type": "Expected a UUID",
 }
 
 

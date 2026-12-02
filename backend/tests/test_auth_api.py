@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db
+from app.api.dependencies import get_db, get_security_db
 
 from app.core.config import settings
 
@@ -51,6 +51,8 @@ def auth_client():
                 yield session
 
         application.dependency_overrides[get_db] = override_get_db
+
+        application.dependency_overrides[get_security_db] = override_get_db
 
         try:
             with TestClient(application) as client:

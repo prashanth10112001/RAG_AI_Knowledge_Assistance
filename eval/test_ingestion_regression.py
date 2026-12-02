@@ -1,9 +1,10 @@
+import argparse
+from uuid import UUID, uuid4
 import sys
 import time
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import uuid4
 
 import numpy as np
 import pymupdf
@@ -26,7 +27,11 @@ from app.repositories.retrieval_repository import RetrievalRepository
 
 from app.services.ingestion_service import IngestionService, generate_embedded_chunks
 
-from legacy.rag import generate_query_embedding
+from app.services.embedding_service import EmbeddingService
+
+from app.repositories.workspace_repository import WorkspaceRepository
+
+from test_ingestion_service import temporary_workspace
 
 
 class CountingEmbeddingGenerator:
@@ -43,14 +48,21 @@ class CountingEmbeddingGenerator:
         return generate_embedded_chunks(chunks)
 
 
-def get_database_counts():
+def get_database_counts(*, workspace_id: UUID):
 
     with SessionLocal() as session:
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        return (documents.count_documents(), chunks.count_chunks())
+        return (
+            documents.count_documents(
+                workspace_id=workspace_id,
+            ),
+            chunks.count_chunks(
+                workspace_id=workspace_id,
+            ),
+        )
 
 
 def create_regression_pdf(path):
@@ -99,7 +111,11 @@ def create_regression_pdf(path):
         document.save(path)
 
 
-def verify_persisted_embeddings(document_id):
+def verify_persisted_embeddings(
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n2. Persisted real embeddings")
 
@@ -108,13 +124,21 @@ def verify_persisted_embeddings(document_id):
 
         chunks = ChunkRepository(session)
 
-        document = documents.get_by_id(document_id)
+        document = documents.get_by_id(
+            document_id,
+            workspace_id=workspace_id,
+        )
 
         assert document is not None
 
-        assert document.embedding_model == (settings.embedding_model)
+        assert document.workspace_id == workspace_id
 
-        stored_chunks = chunks.list_by_document(document_id)
+        assert document.embedding_model == settings.embedding_model
+
+        stored_chunks = chunks.list_by_document(
+            document_id,
+            workspace_id=workspace_id,
+        )
 
         assert len(stored_chunks) == 2
 
@@ -124,7 +148,10 @@ def verify_persisted_embeddings(document_id):
             vector = (
                 chunk.embedding.to_numpy()
                 if hasattr(chunk.embedding, "to_numpy")
-                else np.asarray(chunk.embedding, dtype=np.float32)
+                else np.asarray(
+                    chunk.embedding,
+                    dtype=np.float32,
+                )
             )
 
             assert vector.shape == (settings.embedding_dimensions,)
@@ -144,152 +171,248 @@ def verify_persisted_embeddings(document_id):
                 f" | Norm: {np.linalg.norm(vector):.6f}"
             )
 
-        assert not np.allclose(vectors[0], vectors[1])
+        assert not np.allclose(
+            vectors[0],
+            vectors[1],
+        )
 
         print("Distinct semantic embeddings: VERIFIED")
 
     print("Persisted embeddings: PASSED")
 
 
-def verify_semantic_retrieval(document_id):
+def verify_semantic_retrieval(
+    document_id: UUID,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n3. Semantic retrieval")
 
     questions = [
-        ("How can uncommitted database changes be reversed?", 1),
-        ("How does the Transformer capture relationships between tokens?", 2),
+        (
+            "How can uncommitted database changes be reversed?",
+            1,
+        ),
+        (
+            "How does the Transformer capture relationships between tokens?",
+            2,
+        ),
     ]
 
-    for question, expected_page in questions:
-        assert engine.pool.checkedout() == 0
+    with EmbeddingService() as embedding_service:
+        for question, expected_page in questions:
+            assert engine.pool.checkedout() == 0
 
-        query_embedding = generate_query_embedding(question)
+            query_embedding = embedding_service.embed_query(question)
 
-        with SessionLocal() as session:
-            repository = RetrievalRepository(session)
+            with SessionLocal() as session:
+                repository = RetrievalRepository(session)
 
-            results = repository.vector_search(
-                query_embedding, top_k=2, document_id=document_id
+                results = repository.vector_search(
+                    query_embedding,
+                    top_k=2,
+                    document_id=document_id,
+                    workspace_id=workspace_id,
+                )
+
+            assert len(results) == 2
+
+            assert all(result["document_id"] == document_id for result in results)
+
+            print("\nQuestion:", question)
+
+            for rank, result in enumerate(
+                results,
+                start=1,
+            ):
+                print(
+                    f"Rank {rank}"
+                    f" | Page {result['page']}"
+                    f" | Similarity: "
+                    f"{result['score']:.6f}"
+                )
+
+            assert results[0]["page"] == expected_page, (
+                f"Expected page {expected_page}, received page {results[0]['page']}"
             )
 
-        assert len(results) == 2
+            assert results[0]["score"] > results[1]["score"]
 
-        assert all(result["document_id"] == document_id for result in results)
-
-        print("\nQuestion:", question)
-
-        for rank, result in enumerate(results, start=1):
-            print(
-                f"Rank {rank}"
-                f" | Page {result['page']}"
-                f" | Similarity: "
-                f"{result['score']:.6f}"
-            )
-
-        assert results[0]["page"] == expected_page, (
-            f"Expected page {expected_page}, received page {results[0]['page']}"
-        )
-
-        assert results[0]["score"] > results[1]["score"]
-
-        print("Semantic ranking: PASSED")
+            print("Semantic ranking: PASSED")
 
     print("\nSemantic retrieval: PASSED")
 
 
 def main():
 
-    initial_counts = get_database_counts()
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped real ingestion regression"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
+
+    args = parser.parse_args()
+
+    workspace_id = args.workspace_id
+
+    with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        assert workspaces.get_by_id(workspace_id) is not None
+
+    initial_counts = get_database_counts(
+        workspace_id=workspace_id,
+    )
 
     assert initial_counts == (1, 86)
 
     generator = CountingEmbeddingGenerator()
 
-    service = IngestionService(embedding_generator=generator)
+    service = IngestionService(
+        embedding_generator=generator,
+    )
 
-    with TemporaryDirectory() as directory:
-        path = Path(directory) / "ingestion_regression.pdf"
+    with temporary_workspace() as test_workspace_id:
+        assert get_database_counts(
+            workspace_id=test_workspace_id,
+        ) == (0, 0)
 
-        create_regression_pdf(path)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "ingestion_regression.pdf"
 
-        file_hash = service.calculate_file_hash(path)
+            create_regression_pdf(path)
 
-        # Ensure cleanup can never delete
-        # a pre-existing document.
+            file_hash = service.calculate_file_hash(path)
 
-        assert service.find_existing_document(file_hash) is None
+            assert (
+                service.find_existing_document(
+                    file_hash,
+                    workspace_id=test_workspace_id,
+                )
+                is None
+            )
 
-        try:
-            print("\n1. Real Gemini document ingestion")
+            try:
+                print("\n1. Real Gemini document ingestion")
 
-            start = time.perf_counter()
+                start = time.perf_counter()
 
-            result = service.ingest_document(path)
+                result = service.ingest_document(
+                    path,
+                    workspace_id=test_workspace_id,
+                )
 
-            elapsed_ms = (time.perf_counter() - start) * 1000
+                elapsed_ms = (time.perf_counter() - start) * 1000
 
-            assert result.already_exists is False
+                assert result.workspace_id == test_workspace_id
 
-            assert result.total_pages == 2
+                assert result.already_exists is False
 
-            assert result.total_chunks == 2
+                assert result.total_pages == 2
 
-            assert generator.calls == 1
+                assert result.total_chunks == 2
 
-            assert get_database_counts() == (2, 88)
+                assert generator.calls == 1
 
-            print("Document ID:", result.document_id)
+                assert get_database_counts(
+                    workspace_id=test_workspace_id,
+                ) == (1, 2)
 
-            print("Pages:", result.total_pages)
+                assert (
+                    get_database_counts(
+                        workspace_id=workspace_id,
+                    )
+                    == initial_counts
+                )
 
-            print("Chunks:", result.total_chunks)
+                print("Workspace ID:", result.workspace_id)
 
-            print(f"Ingestion latency: {elapsed_ms:.2f} ms")
+                print("Document ID:", result.document_id)
 
-            print("Real ingestion: PASSED")
+                print("Pages:", result.total_pages)
 
-            verify_persisted_embeddings(result.document_id)
+                print("Chunks:", result.total_chunks)
 
-            verify_semantic_retrieval(result.document_id)
+                print(f"Ingestion latency: {elapsed_ms:.2f} ms")
 
-            print("\n4. Real ingestion deduplication")
+                print("Real ingestion: PASSED")
 
-            duplicate = service.ingest_document(path)
+                verify_persisted_embeddings(
+                    result.document_id,
+                    workspace_id=test_workspace_id,
+                )
 
-            assert duplicate.already_exists is True
+                verify_semantic_retrieval(
+                    result.document_id,
+                    workspace_id=test_workspace_id,
+                )
 
-            assert duplicate.document_id == result.document_id
+                print("\n4. Real ingestion deduplication")
 
-            assert generator.calls == 1
+                duplicate = service.ingest_document(
+                    path,
+                    workspace_id=test_workspace_id,
+                )
 
-            assert get_database_counts() == (2, 88)
+                assert duplicate.workspace_id == test_workspace_id
 
-            print("Same document ID returned")
+                assert duplicate.already_exists is True
 
-            print("Additional embedding generation: 0")
+                assert duplicate.document_id == result.document_id
 
-            print("Deduplication: PASSED")
+                assert generator.calls == 1
 
-        finally:
-            print("\n5. Temporary document cleanup")
+                assert get_database_counts(
+                    workspace_id=test_workspace_id,
+                ) == (1, 2)
 
-            with SessionLocal.begin() as session:
-                documents = DocumentRepository(session)
+                print("Same document ID returned")
 
-                temporary = documents.get_by_file_hash(file_hash)
+                print("Additional embedding generation: 0")
 
-                if temporary is not None:
-                    documents.delete(temporary.id)
+                print("Deduplication: PASSED")
 
-            assert get_database_counts() == (initial_counts)
+            finally:
+                print("\n5. Temporary document cleanup")
 
-            print("Temporary document removed")
+                with SessionLocal.begin() as session:
+                    documents = DocumentRepository(session)
 
-            print("Cleanup: PASSED")
+                    temporary = documents.get_by_file_hash(
+                        file_hash,
+                        workspace_id=test_workspace_id,
+                    )
+
+                    if temporary is not None:
+                        documents.delete(
+                            temporary.id,
+                            workspace_id=test_workspace_id,
+                        )
+
+                assert get_database_counts(
+                    workspace_id=test_workspace_id,
+                ) == (0, 0)
+
+                print("Temporary document removed")
+
+                print("Cleanup: PASSED")
+
+    with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        assert workspaces.get_by_id(test_workspace_id) is None
 
     print("\n6. Final database integrity")
 
-    document_count, chunk_count = get_database_counts()
+    document_count, chunk_count = get_database_counts(
+        workspace_id=workspace_id,
+    )
 
     print("Documents:", document_count)
 

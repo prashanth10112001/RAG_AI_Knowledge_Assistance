@@ -5,18 +5,16 @@ from typing import Callable
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.exceptions import NotFoundError
 
 from app.db.session import SessionLocal
 
 from app.repositories.document_repository import DocumentRepository
-
 from app.repositories.chunk_repository import ChunkRepository
+from app.repositories.workspace_repository import WorkspaceRepository
 
 from app.services.document_parser import DocumentParser
-
 from app.services.chunking_service import ChunkingService
-
-
 from app.services.embedding_service import EmbeddingService
 
 
@@ -28,6 +26,8 @@ def generate_embedded_chunks(chunks: list[dict]) -> list[dict]:
 
 @dataclass
 class IngestionResult:
+    workspace_id: UUID
+
     document_id: UUID
 
     filename: str
@@ -63,27 +63,40 @@ class IngestionService:
 
         return sha256.hexdigest()
 
-    def find_existing_document(self, file_hash: str) -> IngestionResult | None:
+    def find_existing_document(
+        self, file_hash: str, *, workspace_id: UUID
+    ) -> IngestionResult | None:
 
         with SessionLocal() as session:
+            workspaces = WorkspaceRepository(session)
+
+            if workspaces.get_by_id(workspace_id) is None:
+                raise NotFoundError("Workspace not found")
+
             documents = DocumentRepository(session)
 
             chunks = ChunkRepository(session)
 
-            document = documents.get_by_file_hash(file_hash)
+            document = documents.get_by_file_hash(file_hash, workspace_id=workspace_id)
 
             if document is None:
                 return None
 
             return IngestionResult(
+                workspace_id=workspace_id,
                 document_id=document.id,
                 filename=document.filename,
                 total_pages=document.total_pages,
-                total_chunks=chunks.count_by_document(document.id),
+                total_chunks=chunks.count_by_document(
+                    document.id,
+                    workspace_id=workspace_id,
+                ),
                 already_exists=True,
             )
 
-    def ingest_document(self, file_path: str | Path) -> IngestionResult:
+    def ingest_document(
+        self, file_path: str | Path, *, workspace_id: UUID
+    ) -> IngestionResult:
 
         file_path = Path(file_path)
 
@@ -99,7 +112,7 @@ class IngestionService:
 
         # Step 2: Check for duplicate ingestion.
 
-        existing = self.find_existing_document(file_hash)
+        existing = self.find_existing_document(file_hash, workspace_id=workspace_id)
 
         if existing is not None:
             print("Document already exists")
@@ -139,43 +152,62 @@ class IngestionService:
         print("Persisting document and chunks...")
 
         with SessionLocal.begin() as session:
+            workspaces = WorkspaceRepository(session)
+
+            workspace = workspaces.get_by_id_for_update(workspace_id)
+
+            if workspace is None:
+                raise NotFoundError("Workspace not found")
+
             documents = DocumentRepository(session)
 
             chunk_repository = ChunkRepository(session)
 
             document_id = documents.create_if_absent(
+                workspace_id=workspace_id,
                 filename=parsed.filename,
                 file_hash=file_hash,
                 total_pages=parsed.total_pages,
-                chunk_size=(self.chunking_service.chunk_size),
-                chunk_overlap=(self.chunking_service.chunk_overlap),
-                embedding_model=(settings.embedding_model),
+                chunk_size=self.chunking_service.chunk_size,
+                chunk_overlap=self.chunking_service.chunk_overlap,
+                embedding_model=settings.embedding_model,
             )
 
             # Another worker may have inserted
-            # the same document while embeddings
-            # were being generated.
+            # the same document into this workspace
+            # while embeddings were being generated.
 
             if document_id is None:
-                document = documents.get_by_file_hash(file_hash)
+                document = documents.get_by_file_hash(
+                    file_hash, workspace_id=workspace_id
+                )
 
                 if document is None:
                     raise RuntimeError("Conflicting document could not be retrieved")
 
                 return IngestionResult(
+                    workspace_id=workspace_id,
                     document_id=document.id,
                     filename=document.filename,
                     total_pages=document.total_pages,
-                    total_chunks=(chunk_repository.count_by_document(document.id)),
+                    total_chunks=chunk_repository.count_by_document(
+                        document.id,
+                        workspace_id=workspace_id,
+                    ),
                     already_exists=True,
                 )
 
-            inserted_count = chunk_repository.bulk_create(document_id, embedded_chunks)
+            inserted_count = chunk_repository.bulk_create(
+                document_id,
+                embedded_chunks,
+                workspace_id=workspace_id,
+            )
 
             if inserted_count != len(chunks):
                 raise RuntimeError("Inserted chunk count mismatch")
 
             result = IngestionResult(
+                workspace_id=workspace_id,
                 document_id=document_id,
                 filename=parsed.filename,
                 total_pages=parsed.total_pages,

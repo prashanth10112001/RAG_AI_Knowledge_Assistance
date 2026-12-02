@@ -1,0 +1,1814 @@
+{
+  "evaluation": "workspace_scoped_postgresql_rag",
+  "baseline": "final_modular.json",
+  "evaluated_at": "2026-12-02T11:24:52.186134+00:00",
+  "dataset": "dataset_v2.json",
+  "configuration": {
+    "embedding_model": "gemini-embedding-001",
+    "embedding_dimensions": 768,
+    "generation_model": "gemini-3.5-flash-lite",
+    "generation_temperature": 0.2,
+    "generation_max_output_tokens": 2048,
+    "chunk_size": 500,
+    "chunk_overlap": 100,
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "candidate_k": 10,
+    "rrf_k": 60,
+    "similarity_threshold": 0.65,
+    "rewrite_threshold": 0.67,
+    "rewriting_enabled": true,
+    "hnsw_ef_search": 40
+  },
+  "database_state": {
+    "workspace_id": "08fe5f87-152c-407c-a202-8041080683ec",
+    "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+    "file_hash": "d87d482d5ae7960e2e43d7dd6d21377e60e73e8fce1bf2a01aff7aca8a08c537",
+    "documents": 1,
+    "chunks": 86,
+    "chunk_size": 500,
+    "chunk_overlap": 100,
+    "embedding_model": "gemini-embedding-001"
+  },
+  "summary": {
+    "total_questions": 18,
+    "answerable_questions": 13,
+    "unanswerable_questions": 5,
+    "answerable_answered": 12,
+    "false_refusals": 1,
+    "false_refusal_rate": 0.07692307692307693,
+    "correct_refusals": 5,
+    "correct_refusal_rate": 1.0,
+    "unsupported_answer_count": 0,
+    "answers_returned": 12,
+    "citation_integrity_passed": 12,
+    "citation_integrity_evaluated": 12,
+    "hit_at_k": 1,
+    "mrr": 0.75,
+    "rewrites_accepted": 2,
+    "average_latency_ms": 2308.6318000003102,
+    "median_latency_ms": 1539.7652499959804,
+    "minimum_latency_ms": 1146.6050999879371,
+    "maximum_latency_ms": 7474.1297000146005,
+    "provider_usage": {
+      "embedding": 21,
+      "rewriting": 5,
+      "generation": 15
+    },
+    "total_logical_provider_calls": 41,
+    "manual_reviews_pending": 0,
+    "answerable_correctness": 0.9230769230769231,
+    "overall_correctness": 0.9444444444444444,
+    "faithfulness": 1.0,
+    "answerable_correct_count": 12,
+    "overall_correct_count": 17,
+    "faithful_answers": 12,
+    "faithfulness_evaluated": 12,
+    "correct_refusal_count": 5,
+    "false_refusal_count": 1,
+    "unfaithful_answer_count": 0
+  },
+  "results": [
+    {
+      "id": "q001",
+      "question": "How many layers are in the Transformer encoder?",
+      "answerable": true,
+      "gold_answer": "6 identical layers",
+      "gold_pages": [
+        2
+      ],
+      "selected_query": "How many layers are in the Transformer encoder?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7891357225042317,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.7686930452867242,
+          "keyword_score": 1.0,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 20,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 11,
+          "text": "Encoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two\nsub-layers. The ﬁrst is a multi-head self-attention mechanism, and the second is a simple, position-\n2",
+          "score": 0.7891357225042317,
+          "keyword_score": 0.5,
+          "rrf_score": 0.03177805800756621
+        },
+        {
+          "chunk_id": 19,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.7399396284709794,
+          "keyword_score": 0.8,
+          "rrf_score": 0.031746031746031744
+        },
+        {
+          "chunk_id": 34,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 2,
+          "text": "position in the decoder to attend over all positions in the input sequence. This mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[31, 2, 8].\n• The encoder contains self-attention layers. In a self-attention layer all of the keys, values\nand queries come from the same place, in this case, the output of the previous layer in the\nencoder. Each position in the encoder can attend to all positions in the previous layer of the\nencoder.",
+          "score": 0.7265019988734649,
+          "keyword_score": 0.90000004,
+          "rrf_score": 0.0315136476426799
+        },
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7383678605492965,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03125
+        }
+      ],
+      "retrieved_pages": [
+        3,
+        2,
+        2,
+        5,
+        3
+      ],
+      "raw_answer": "The encoder is composed of a stack of $N = 6$ identical layers [2, 3].",
+      "answer": "The encoder is composed of a stack of $N = 6$ identical layers [2][3].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 11,
+          "text": "Encoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two\nsub-layers. The ﬁrst is a multi-head self-attention mechanism, and the second is a simple, position-\n2",
+          "score": 0.7891357225042317
+        },
+        {
+          "citation": 3,
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.7399396284709794
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 2665.9683999896515,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct encoder layer count of six identical layers. Citations 2 and 3 directly support the answer through chunks 20 and 19 on page 2."
+    },
+    {
+      "id": "q002",
+      "question": "What is the model dimension used in the Transformer?",
+      "answerable": true,
+      "gold_answer": "512",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "selected_query": "What is the model dimension used in the Transformer?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7509632998389965,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 61,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 4,
+          "text": "previous state-of-the-art model. The Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals. For the big models, we averaged the last 20 checkpoints. We\nused beam search with a beam size of 4 and length penalty α = 0.6 [31]. These hyperparameters",
+          "score": 0.7061912154420301,
+          "keyword_score": 0.90000004,
+          "rrf_score": 0.031544957774465976
+        },
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7509632998389965,
+          "rrf_score": 0.01639344262295082
+        },
+        {
+          "chunk_id": 17,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 8,
+          "text": "To the best of our knowledge, however, the Transformer is the ﬁrst transduction model relying\nentirely on self-attention to compute representations of its input and output without using sequence-\naligned RNNs or convolution. In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [14, 15] and [8].\n3\nModel Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 29].",
+          "keyword_score": 0.7,
+          "rrf_score": 0.016129032258064516,
+          "score": 0.6712877333006019
+        },
+        {
+          "chunk_id": 37,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 5,
+          "text": "from layer to layer. Another way of describing this is as two convolutions with kernel size 1.\nThe dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality\ndff = 2048.\n3.4\nEmbeddings and Softmax\nSimilarly to other sequence transduction models, we use learned embeddings to convert the input\ntokens and output tokens to vectors of dimension dmodel. We also use the usual learned linear transfor-",
+          "score": 0.7508215973076937,
+          "rrf_score": 0.016129032258064516
+        },
+        {
+          "chunk_id": 11,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 2,
+          "text": "Attention mechanisms have become an integral part of compelling sequence modeling and transduc-\ntion models in various tasks, allowing modeling of dependencies without regard to their distance in\nthe input or output sequences [2, 16]. In all but a few cases [22], however, such attention mechanisms\nare used in conjunction with a recurrent network.\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead",
+          "keyword_score": 0.6,
+          "rrf_score": 0.015873015873015872,
+          "score": 0.6789462847073655
+        }
+      ],
+      "retrieved_pages": [
+        8,
+        3,
+        2,
+        5,
+        2
+      ],
+      "raw_answer": "The model dimension used in the Transformer is $d_{model} = 512$ [2, 4].",
+      "answer": "The model dimension used in the Transformer is $d_{model} = 512$ [2][4].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7509632998389965
+        },
+        {
+          "citation": 4,
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 5,
+          "text": "from layer to layer. Another way of describing this is as two convolutions with kernel size 1.\nThe dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality\ndff = 2048.\n3.4\nEmbeddings and Softmax\nSimilarly to other sequence transduction models, we use learned embeddings to convert the input\ntokens and output tokens to vectors of dimension dmodel. We also use the usual learned linear transfor-",
+          "score": 0.7508215973076937
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 4037.3259999905713,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct model dimension of 512. Citations 2 and 4 directly establish the model dimension on pages 3 and 5."
+    },
+    {
+      "id": "q003",
+      "question": "What BLEU score did the Transformer achieve on English-to-German translation?",
+      "answerable": true,
+      "gold_answer": "28.4 BLEU",
+      "gold_pages": [
+        1,
+        8
+      ],
+      "selected_query": "What BLEU score did the Transformer achieve on English-to-German translation?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7962698055099213,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 57,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 0,
+          "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.\nModel\nBLEU\nTraining Cost (FLOPs)\nEN-DE\nEN-FR\nEN-DE\nEN-FR\nByteNet [15]\n23.75\nDeep-Att + PosUnk [32]\n39.2\n1.0 · 1020\nGNMT + RL [31]\n24.6\n39.92\n2.3 · 1019\n1.4 · 1020\nConvS2S [8]\n25.16\n40.46\n9.6 · 1018\n1.5 · 1020\nMoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020",
+          "score": 0.7962698055099213,
+          "keyword_score": 0.90000004,
+          "rrf_score": 0.032266458495966696
+        },
+        {
+          "chunk_id": 59,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 2,
+          "text": "6\nResults\n6.1\nMachine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4. The conﬁguration of this model is\nlisted in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model",
+          "score": 0.7701550415921486,
+          "keyword_score": 1.0,
+          "rrf_score": 0.03225806451612903
+        },
+        {
+          "chunk_id": 3,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7478101221707208,
+          "keyword_score": 1.1,
+          "rrf_score": 0.03177805800756621
+        },
+        {
+          "chunk_id": 60,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7518590992961934,
+          "keyword_score": 0.5,
+          "rrf_score": 0.031024531024531024
+        },
+        {
+          "chunk_id": 70,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 9,
+          "chunk_index": 4,
+          "text": "For translation tasks, the Transformer can be trained signiﬁcantly faster than architectures based\non recurrent or convolutional layers. On both WMT 2014 English-to-German and WMT 2014\nEnglish-to-French translation tasks, we achieve a new state of the art. In the former task our best\nmodel outperforms even all previously reported ensembles.\nWe are excited about the future of attention-based models and plan to apply them to other tasks. We",
+          "score": 0.7404272465004814,
+          "keyword_score": 0.8,
+          "rrf_score": 0.030776515151515152
+        }
+      ],
+      "retrieved_pages": [
+        8,
+        8,
+        1,
+        8,
+        9
+      ],
+      "raw_answer": "The Transformer achieved a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [2, 3].",
+      "answer": "The Transformer achieved a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [2][3].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 2,
+          "text": "6\nResults\n6.1\nMachine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4. The conﬁguration of this model is\nlisted in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model",
+          "score": 0.7701550415921486
+        },
+        {
+          "citation": 3,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7478101221707208
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1343.4941000014078,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct WMT 2014 English-to-German BLEU score of 28.4. Citations 2 and 3 directly support the score and translation task."
+    },
+    {
+      "id": "q004",
+      "question": "What BLEU score was achieved on English-to-French translation?",
+      "answerable": true,
+      "gold_answer": "41.0 BLEU",
+      "gold_pages": [
+        1,
+        8
+      ],
+      "selected_query": "What BLEU score was achieved on English-to-French translation?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7616494623871424,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 60,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7616494623871424,
+          "keyword_score": 0.014285714,
+          "rrf_score": 0.03278688524590164
+        },
+        {
+          "chunk_id": 3,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7385069584174366,
+          "keyword_score": 0.0025,
+          "rrf_score": 0.03200204813108039
+        },
+        {
+          "chunk_id": 57,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 0,
+          "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.\nModel\nBLEU\nTraining Cost (FLOPs)\nEN-DE\nEN-FR\nEN-DE\nEN-FR\nByteNet [15]\n23.75\nDeep-Att + PosUnk [32]\n39.2\n1.0 · 1020\nGNMT + RL [31]\n24.6\n39.92\n2.3 · 1019\n1.4 · 1020\nConvS2S [8]\n25.16\n40.46\n9.6 · 1018\n1.5 · 1020\nMoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020",
+          "score": 0.755017639424653,
+          "rrf_score": 0.016129032258064516
+        },
+        {
+          "chunk_id": 61,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 4,
+          "text": "previous state-of-the-art model. The Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals. For the big models, we averaged the last 20 checkpoints. We\nused beam search with a beam size of 4 and length penalty α = 0.6 [31]. These hyperparameters",
+          "score": 0.7209169162777921,
+          "rrf_score": 0.015625
+        },
+        {
+          "chunk_id": 58,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 1,
+          "text": "MoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020\nGNMT + RL Ensemble [31]\n26.30\n41.16\n1.8 · 1020\n1.1 · 1021\nConvS2S Ensemble [8]\n26.36\n41.29\n7.7 · 1019\n1.2 · 1021\nTransformer (base model)\n27.3\n38.1\n3.3 · 1018\nTransformer (big)\n28.4\n41.0\n2.3 · 1019\nLabel Smoothing\nDuring training, we employed label smoothing of value ϵls = 0.1 [30]. This\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n6\nResults\n6.1",
+          "score": 0.71889331603385,
+          "rrf_score": 0.015384615384615385
+        }
+      ],
+      "retrieved_pages": [
+        8,
+        1,
+        8,
+        8,
+        8
+      ],
+      "raw_answer": "On the WMT 2014 English-to-French translation task, the big model achieves a BLEU score of 41.0 [1, 2]. (Additionally, the base model achieves a BLEU score of 38.1 [5]).",
+      "answer": "On the WMT 2014 English-to-French translation task, the big model achieves a BLEU score of 41.0 [1][2]. (Additionally, the base model achieves a BLEU score of 38.1 [5]).",
+      "citations": [
+        {
+          "citation": 1,
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7616494623871424
+        },
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7385069584174366
+        },
+        {
+          "citation": 5,
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 1,
+          "text": "MoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020\nGNMT + RL Ensemble [31]\n26.30\n41.16\n1.8 · 1020\n1.1 · 1021\nConvS2S Ensemble [8]\n26.36\n41.29\n7.7 · 1019\n1.2 · 1021\nTransformer (base model)\n27.3\n38.1\n3.3 · 1018\nTransformer (big)\n28.4\n41.0\n2.3 · 1019\nLabel Smoothing\nDuring training, we employed label smoothing of value ϵls = 0.1 [30]. This\nhurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.\n6\nResults\n6.1",
+          "score": 0.71889331603385
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1146.6050999879371,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct English-to-French BLEU score of 41.0 for the big model. Citations 1 and 2 directly support the main answer. Citation 5 supports the additional base-model score of 38.1 through Table 2."
+    },
+    {
+      "id": "q005",
+      "question": "Which mechanism allows the model to operate without recurrence or convolutions?",
+      "answerable": true,
+      "gold_answer": "Attention mechanisms",
+      "gold_pages": [
+        1,
+        2
+      ],
+      "selected_query": "Which mechanism allows the model to operate without recurrence or convolutions?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7526776477117834,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 2,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 1,
+          "text": "Abstract\nThe dominant sequence transduction models are based on complex recurrent or\nconvolutional neural networks that include an encoder and a decoder. The best\nperforming models also connect the encoder and decoder through an attention\nmechanism. We propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely. Experiments on two machine translation tasks show these models to",
+          "score": 0.7386970048576995,
+          "keyword_score": 0.2,
+          "rrf_score": 0.031746031746031744
+        },
+        {
+          "chunk_id": 17,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 8,
+          "text": "To the best of our knowledge, however, the Transformer is the ﬁrst transduction model relying\nentirely on self-attention to compute representations of its input and output without using sequence-\naligned RNNs or convolution. In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [14, 15] and [8].\n3\nModel Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 29].",
+          "score": 0.7434912866336908,
+          "keyword_score": 0.1,
+          "rrf_score": 0.03128054740957967
+        },
+        {
+          "chunk_id": 13,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 4,
+          "text": "The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[20], ByteNet [15] and ConvS2S [8], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions. In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows",
+          "score": 0.7288659931969312,
+          "keyword_score": 0.1,
+          "rrf_score": 0.03076923076923077
+        },
+        {
+          "chunk_id": 38,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 6,
+          "text": "mation and softmax function to convert the decoder output to predicted next-token probabilities. In\nour model, we share the same weight matrix between the two embedding layers and the pre-softmax\nlinear transformation, similar to [24]. In the embedding layers, we multiply those weights by √dmodel.\n3.5\nPositional Encoding\nSince our model contains no recurrence and no convolution, in order for the model to make use of the",
+          "score": 0.7125096548728136,
+          "keyword_score": 0.1,
+          "rrf_score": 0.028991596638655463
+        },
+        {
+          "chunk_id": 11,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 2,
+          "text": "Attention mechanisms have become an integral part of compelling sequence modeling and transduc-\ntion models in various tasks, allowing modeling of dependencies without regard to their distance in\nthe input or output sequences [2, 16]. In all but a few cases [22], however, such attention mechanisms\nare used in conjunction with a recurrent network.\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead",
+          "score": 0.7526776477117834,
+          "rrf_score": 0.01639344262295082
+        }
+      ],
+      "retrieved_pages": [
+        1,
+        2,
+        2,
+        5,
+        2
+      ],
+      "raw_answer": "The Transformer model operates without recurrence or convolutions by relying solely on attention mechanisms (specifically, self-attention) [1, 2, 5].",
+      "answer": "The Transformer model operates without recurrence or convolutions by relying solely on attention mechanisms (specifically, self-attention) [1][2][5].",
+      "citations": [
+        {
+          "citation": 1,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 1,
+          "text": "Abstract\nThe dominant sequence transduction models are based on complex recurrent or\nconvolutional neural networks that include an encoder and a decoder. The best\nperforming models also connect the encoder and decoder through an attention\nmechanism. We propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely. Experiments on two machine translation tasks show these models to",
+          "score": 0.7386970048576995
+        },
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 8,
+          "text": "To the best of our knowledge, however, the Transformer is the ﬁrst transduction model relying\nentirely on self-attention to compute representations of its input and output without using sequence-\naligned RNNs or convolution. In the following sections, we will describe the Transformer, motivate\nself-attention and discuss its advantages over models such as [14, 15] and [8].\n3\nModel Architecture\nMost competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 29].",
+          "score": 0.7434912866336908
+        },
+        {
+          "citation": 5,
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 2,
+          "text": "Attention mechanisms have become an integral part of compelling sequence modeling and transduc-\ntion models in various tasks, allowing modeling of dependencies without regard to their distance in\nthe input or output sequences [2, 16]. In all but a few cases [22], however, such attention mechanisms\nare used in conjunction with a recurrent network.\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead",
+          "score": 0.7526776477117834
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1482.2296999918763,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct explanation that attention mechanisms, particularly self-attention, replace recurrence and convolutions. Citations 1 and 2 directly support the material claims. Citation 5 provides partial contextual support."
+    },
+    {
+      "id": "q006",
+      "question": "What additional sub-layer does the Transformer decoder contain compared to the encoder?",
+      "answerable": true,
+      "gold_answer": "Multi-head attention over the output of the encoder stack",
+      "gold_pages": [
+        3
+      ],
+      "selected_query": "What additional sub-layer does the Transformer decoder contain compared to the encoder?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.768344662789074,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.768344662789074,
+          "keyword_score": 2.0,
+          "rrf_score": 0.03278688524590164
+        },
+        {
+          "chunk_id": 34,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 2,
+          "text": "position in the decoder to attend over all positions in the input sequence. This mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[31, 2, 8].\n• The encoder contains self-attention layers. In a self-attention layer all of the keys, values\nand queries come from the same place, in this case, the output of the previous layer in the\nencoder. Each position in the encoder can attend to all positions in the previous layer of the\nencoder.",
+          "score": 0.7504206724450416,
+          "keyword_score": 1.2,
+          "rrf_score": 0.031746031746031744
+        },
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7382879400297498,
+          "keyword_score": 1.6,
+          "rrf_score": 0.03128054740957967
+        },
+        {
+          "chunk_id": 20,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 11,
+          "text": "Encoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two\nsub-layers. The ﬁrst is a multi-head self-attention mechanism, and the second is a simple, position-\n2",
+          "score": 0.7529650076016918,
+          "keyword_score": 0.7,
+          "rrf_score": 0.030621785881252923
+        },
+        {
+          "chunk_id": 19,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.7337398477818232,
+          "keyword_score": 1.1,
+          "rrf_score": 0.03055037313432836
+        }
+      ],
+      "retrieved_pages": [
+        3,
+        5,
+        3,
+        2,
+        2
+      ],
+      "raw_answer": "The decoder inserts a third sub-layer that performs multi-head attention over the output of the encoder stack [1].",
+      "answer": "The decoder inserts a third sub-layer that performs multi-head attention over the output of the encoder stack [1].",
+      "citations": [
+        {
+          "citation": 1,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.768344662789074
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4159.735399996862,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct identification of the decoder's third sub-layer as multi-head attention over the encoder output. Citation 1 directly supports the complete answer."
+    },
+    {
+      "id": "q007",
+      "question": "How long did the Transformer train to achieve a BLEU score of 41.0?",
+      "answerable": true,
+      "gold_answer": "3.5 days on eight GPUs",
+      "gold_pages": [
+        1,
+        8
+      ],
+      "selected_query": "How long did the Transformer train to achieve a BLEU score of 41.0?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7758313774601472,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 57,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 0,
+          "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.\nModel\nBLEU\nTraining Cost (FLOPs)\nEN-DE\nEN-FR\nEN-DE\nEN-FR\nByteNet [15]\n23.75\nDeep-Att + PosUnk [32]\n39.2\n1.0 · 1020\nGNMT + RL [31]\n24.6\n39.92\n2.3 · 1019\n1.4 · 1020\nConvS2S [8]\n25.16\n40.46\n9.6 · 1018\n1.5 · 1020\nMoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020",
+          "score": 0.7758313774601472,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 60,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7750919966218244,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03200204813108039
+        },
+        {
+          "chunk_id": 3,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7507501289740593,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03177805800756621
+        },
+        {
+          "chunk_id": 4,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 3,
+          "text": "our model establishes a new single-model state-of-the-art BLEU score of 41.0 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n1\nIntroduction\nRecurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks\nin particular, have been ﬁrmly established as state of the art approaches in sequence modeling and",
+          "score": 0.7624332788141998,
+          "keyword_score": 0.6,
+          "rrf_score": 0.03149801587301587
+        },
+        {
+          "chunk_id": 59,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 2,
+          "text": "6\nResults\n6.1\nMachine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4. The conﬁguration of this model is\nlisted in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model",
+          "score": 0.7522303530457712,
+          "keyword_score": 0.6,
+          "rrf_score": 0.030776515151515152
+        }
+      ],
+      "retrieved_pages": [
+        8,
+        8,
+        1,
+        1,
+        8
+      ],
+      "raw_answer": "The model trained for 3.5 days on 8 P100 GPUs (or eight GPUs) to achieve a BLEU score of 41.0 on the WMT 2014 English-to-French translation task [2, 3, 4].",
+      "answer": "The model trained for 3.5 days on 8 P100 GPUs (or eight GPUs) to achieve a BLEU score of 41.0 on the WMT 2014 English-to-French translation task [2][3][4].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7750919966218244
+        },
+        {
+          "citation": 3,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 2,
+          "text": "entirely. Experiments on two machine translation tasks show these models to\nbe superior in quality while being more parallelizable and requiring signiﬁcantly\nless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-\nto-German translation task, improving over the existing best results, including\nensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,\nour model establishes a new single-model state-of-the-art BLEU score of 41.0 after",
+          "score": 0.7507501289740593
+        },
+        {
+          "citation": 4,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 3,
+          "text": "our model establishes a new single-model state-of-the-art BLEU score of 41.0 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n1\nIntroduction\nRecurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks\nin particular, have been ﬁrmly established as state of the art approaches in sequence modeling and",
+          "score": 0.7624332788141998
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1852.6209999981802,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct training duration of 3.5 days on eight GPUs. Citations 3 and 4 establish the relationship between the French BLEU score of 41.0 and training duration. Citation 2 provides contextual support for the P100 hardware and reported duration, although its opening duration statement follows the English-to-German results."
+    },
+    {
+      "id": "q008",
+      "question": "What is the architecture of GPT-4?",
+      "answerable": false,
+      "gold_answer": null,
+      "gold_pages": [],
+      "selected_query": "What is the architecture of GPT-4?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.6829422636478522,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.666055930001642,
+          "keyword_score": 0.1,
+          "rrf_score": 0.03057889822595705
+        },
+        {
+          "chunk_id": 12,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 3,
+          "text": "In this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\nThe Transformer allows for signiﬁcantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n2\nBackground\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU",
+          "score": 0.6563800090994498,
+          "keyword_score": 0.1,
+          "rrf_score": 0.030309988518943745
+        },
+        {
+          "chunk_id": 19,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.6601566566836443,
+          "keyword_score": 0.1,
+          "rrf_score": 0.03007688828584351
+        },
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.6829422636478522,
+          "rrf_score": 0.01639344262295082
+        },
+        {
+          "chunk_id": 69,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 9,
+          "chunk_index": 3,
+          "text": "sinusoidal positional encoding with learned positional embeddings [8], and observe nearly identical\nresults to the base model.\n7\nConclusion\nIn this work, we presented the Transformer, the ﬁrst sequence transduction model based entirely on\nattention, replacing the recurrent layers most commonly used in encoder-decoder architectures with\nmulti-headed self-attention.\nFor translation tasks, the Transformer can be trained signiﬁcantly faster than architectures based",
+          "keyword_score": 0.2,
+          "rrf_score": 0.01639344262295082,
+          "score": 0.6097398412976603
+        }
+      ],
+      "retrieved_pages": [
+        3,
+        2,
+        2,
+        3,
+        9
+      ],
+      "raw_answer": "I couldn't find this in your documents.",
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "generation",
+      "false_refusal": false,
+      "correct_refusal": true,
+      "citation_integrity": true,
+      "hit_at_k": null,
+      "reciprocal_rank": null,
+      "latency_ms": 1278.7879999959841,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": null,
+      "review_notes": "Correct generation-stage refusal. Retrieved passages describe the original Transformer architecture but do not establish the architecture of GPT-4. No unsupported answer or citations were returned."
+    },
+    {
+      "id": "q009",
+      "question": "How do I prepare chicken biryani?",
+      "answerable": false,
+      "gold_answer": null,
+      "gold_pages": [],
+      "selected_query": "How do I prepare chicken biryani?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.5166457806700036,
+      "retrieved_chunks": [],
+      "retrieved_pages": [],
+      "raw_answer": null,
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "retrieval",
+      "false_refusal": false,
+      "correct_refusal": true,
+      "citation_integrity": true,
+      "hit_at_k": null,
+      "reciprocal_rank": null,
+      "latency_ms": 1295.3913999954239,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 1,
+        "generation": 0
+      },
+      "answer_correct": true,
+      "faithful": null,
+      "review_notes": "Correct retrieval-stage refusal for an unrelated cooking question. Selected similarity of approximately 0.516646 remained below the 0.65 guardrail threshold. No answer generation was performed."
+    },
+    {
+      "id": "q010",
+      "question": "What is the current price of the Gemini API?",
+      "answerable": false,
+      "gold_answer": null,
+      "gold_pages": [],
+      "selected_query": "What is the current price of the Gemini API?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.5482936046759403,
+      "retrieved_chunks": [],
+      "retrieved_pages": [],
+      "raw_answer": null,
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "retrieval",
+      "false_refusal": false,
+      "correct_refusal": true,
+      "citation_integrity": true,
+      "hit_at_k": null,
+      "reciprocal_rank": null,
+      "latency_ms": 1154.496500006644,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 1,
+        "generation": 0
+      },
+      "answer_correct": true,
+      "faithful": null,
+      "review_notes": "Correct retrieval-stage refusal for Gemini API pricing, which is outside the document's scope. Selected similarity of approximately 0.548294 remained below the guardrail threshold. No answer generation was performed."
+    },
+    {
+      "id": "q011",
+      "question": "How many identical blocks process the input sequence?",
+      "answerable": true,
+      "gold_answer": "6",
+      "gold_pages": [
+        2
+      ],
+      "selected_query": "How many identical blocks process the input sequence?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7144955508744115,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 9,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 0,
+          "text": "Recurrent models typically factor computation along the symbol positions of the input and output\nsequences. Aligning the positions to steps in computation time, they generate a sequence of hidden\nstates ht, as a function of the previous hidden state ht−1 and the input for position t. This inherently\nsequential nature precludes parallelization within training examples, which becomes critical at longer\nsequence lengths, as memory constraints limit batching across examples. Recent work has achieved",
+          "score": 0.7144955508744115,
+          "keyword_score": 0.5,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 18,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 9,
+          "text": "Most competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 29].\nHere, the encoder maps an input sequence of symbol representations (x1, ..., xn) to a sequence\nof continuous representations z = (z1, ..., zn). Given z, the decoder then generates an output\nsequence (y1, ..., ym) of symbols one element at a time. At each step the model is auto-regressive\n[9], consuming the previously generated symbols as additional input when generating the next.",
+          "score": 0.6905766861941106,
+          "keyword_score": 0.6,
+          "rrf_score": 0.031544957774465976
+        },
+        {
+          "chunk_id": 13,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 4,
+          "text": "The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU\n[20], ByteNet [15] and ConvS2S [8], all of which use convolutional neural networks as basic building\nblock, computing hidden representations in parallel for all input and output positions. In these models,\nthe number of operations required to relate signals from two arbitrary input or output positions grows",
+          "score": 0.7002723812484253,
+          "keyword_score": 0.3,
+          "rrf_score": 0.03128054740957967
+        },
+        {
+          "chunk_id": 46,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 6,
+          "chunk_index": 6,
+          "text": "dependencies is a key challenge in many sequence transduction tasks. One key factor affecting the\nability to learn such dependencies is the length of the paths forward and backward signals have to\ntraverse in the network. The shorter these paths between any combination of positions in the input\nand output sequences, the easier it is to learn long-range dependencies [11]. Hence we also compare\nthe maximum path length between any two input and output positions in networks composed of the",
+          "score": 0.6961629179308612,
+          "keyword_score": 0.5,
+          "rrf_score": 0.03125763125763126
+        },
+        {
+          "chunk_id": 37,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 5,
+          "text": "from layer to layer. Another way of describing this is as two convolutions with kernel size 1.\nThe dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality\ndff = 2048.\n3.4\nEmbeddings and Softmax\nSimilarly to other sequence transduction models, we use learned embeddings to convert the input\ntokens and output tokens to vectors of dimension dmodel. We also use the usual learned linear transfor-",
+          "score": 0.688612465711971,
+          "keyword_score": 0.3,
+          "rrf_score": 0.02919863597612958
+        }
+      ],
+      "retrieved_pages": [
+        2,
+        2,
+        2,
+        6,
+        5
+      ],
+      "raw_answer": "I couldn't find this in your documents.",
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "generation",
+      "false_refusal": true,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1206.521000014618,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": false,
+      "faithful": null,
+      "review_notes": "Known false refusal persists. The expected answer is six encoder layers. Retrieved chunks 9, 18, 13, 46 and 37 do not contain the required encoder layer count, despite retrieving gold page 2. Answer-bearing chunks 19 and 20 are absent from the final context. Original similarity of approximately 0.714496 exceeded the 0.67 rewrite threshold, so rewriting was skipped. Generation appropriately refused based on insufficient retrieved evidence, but the overall answerable-question outcome remains incorrect."
+    },
+    {
+      "id": "q012",
+      "question": "What is the width of the internal representations produced by the model's sub-layers?",
+      "answerable": true,
+      "gold_answer": "512",
+      "gold_pages": [
+        3
+      ],
+      "selected_query": "What is the width of the internal representations produced by the model's sub-layers?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7570907740950986,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.754921187568176,
+          "keyword_score": 1.7,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.751516128011261,
+          "keyword_score": 1.4,
+          "rrf_score": 0.03200204813108039
+        },
+        {
+          "chunk_id": 20,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 11,
+          "text": "Encoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two\nsub-layers. The ﬁrst is a multi-head self-attention mechanism, and the second is a simple, position-\n2",
+          "score": 0.7373511984607802,
+          "keyword_score": 0.5,
+          "rrf_score": 0.03055037313432836
+        },
+        {
+          "chunk_id": 23,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "text": "around each of the sub-layers, followed by layer normalization. We also modify the self-attention\nsub-layer in the decoder stack to prevent positions from attending to subsequent positions. This\nmasking, combined with fact that the output embeddings are offset by one position, ensures that the\npredictions for position i can depend only on the known outputs at positions less than i.\n3.2\nAttention\nAn attention function can be described as mapping a query and a set of key-value pairs to an output,",
+          "score": 0.7125447908175547,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03036576949620428
+        },
+        {
+          "chunk_id": 37,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 5,
+          "text": "from layer to layer. Another way of describing this is as two convolutions with kernel size 1.\nThe dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality\ndff = 2048.\n3.4\nEmbeddings and Softmax\nSimilarly to other sequence transduction models, we use learned embeddings to convert the input\ntokens and output tokens to vectors of dimension dmodel. We also use the usual learned linear transfor-",
+          "score": 0.7570907740950986,
+          "rrf_score": 0.01639344262295082
+        }
+      ],
+      "retrieved_pages": [
+        3,
+        3,
+        2,
+        3,
+        5
+      ],
+      "raw_answer": "All sub-layers in the model, as well as the embedding layers, produce outputs with a dimension (width) of $d_{model} = 512$ [1].",
+      "answer": "All sub-layers in the model, as well as the embedding layers, produce outputs with a dimension (width) of $d_{model} = 512$ [1].",
+      "citations": [
+        {
+          "citation": 1,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.754921187568176
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1396.2154999899212,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct representation width of 512 for model sub-layer and embedding outputs. Citation 1 directly supports the complete answer on page 3."
+    },
+    {
+      "id": "q013",
+      "question": "How does the proposed network avoid sequential processing through recurrent connections?",
+      "answerable": true,
+      "gold_answer": "By relying on attention mechanisms",
+      "gold_pages": [
+        1,
+        2
+      ],
+      "selected_query": "How does the proposed network avoid sequential processing through recurrent connections?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7347343016524772,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 47,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 6,
+          "chunk_index": 7,
+          "text": "the maximum path length between any two input and output positions in networks composed of the\ndifferent layer types.\nAs noted in Table 1, a self-attention layer connects all positions with a constant number of sequentially\nexecuted operations, whereas a recurrent layer requires O(n) sequential operations. In terms of\ncomputational complexity, self-attention layers are faster than recurrent layers when the sequence",
+          "score": 0.7347343016524772,
+          "keyword_score": 0.6,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 11,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 2,
+          "text": "Attention mechanisms have become an integral part of compelling sequence modeling and transduc-\ntion models in various tasks, allowing modeling of dependencies without regard to their distance in\nthe input or output sequences [2, 16]. In all but a few cases [22], however, such attention mechanisms\nare used in conjunction with a recurrent network.\nIn this work we propose the Transformer, a model architecture eschewing recurrence and instead",
+          "score": 0.6984051787389661,
+          "keyword_score": 0.4,
+          "rrf_score": 0.031009615384615385
+        },
+        {
+          "chunk_id": 2,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 1,
+          "text": "Abstract\nThe dominant sequence transduction models are based on complex recurrent or\nconvolutional neural networks that include an encoder and a decoder. The best\nperforming models also connect the encoder and decoder through an attention\nmechanism. We propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely. Experiments on two machine translation tasks show these models to",
+          "keyword_score": 0.6,
+          "rrf_score": 0.01639344262295082,
+          "score": 0.6709307859609587
+        },
+        {
+          "chunk_id": 9,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 0,
+          "text": "Recurrent models typically factor computation along the symbol positions of the input and output\nsequences. Aligning the positions to steps in computation time, they generate a sequence of hidden\nstates ht, as a function of the previous hidden state ht−1 and the input for position t. This inherently\nsequential nature precludes parallelization within training examples, which becomes critical at longer\nsequence lengths, as memory constraints limit batching across examples. Recent work has achieved",
+          "score": 0.7284375132849702,
+          "rrf_score": 0.016129032258064516
+        },
+        {
+          "chunk_id": 4,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 3,
+          "text": "our model establishes a new single-model state-of-the-art BLEU score of 41.0 after\ntraining for 3.5 days on eight GPUs, a small fraction of the training costs of the\nbest models from the literature.\n1\nIntroduction\nRecurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks\nin particular, have been ﬁrmly established as state of the art approaches in sequence modeling and",
+          "keyword_score": 0.4,
+          "rrf_score": 0.015873015873015872,
+          "score": 0.6530866060737531
+        }
+      ],
+      "retrieved_pages": [
+        6,
+        2,
+        1,
+        2,
+        1
+      ],
+      "raw_answer": "The proposed network, called the Transformer, avoids sequential processing through recurrent connections by eschewing recurrence and convolutions entirely [3], relying instead solely on attention mechanisms [3].",
+      "answer": "The proposed network, called the Transformer, avoids sequential processing through recurrent connections by eschewing recurrence and convolutions entirely [3], relying instead solely on attention mechanisms [3].",
+      "citations": [
+        {
+          "citation": 3,
+          "filename": "sample.pdf",
+          "page": 1,
+          "chunk_index": 1,
+          "text": "Abstract\nThe dominant sequence transduction models are based on complex recurrent or\nconvolutional neural networks that include an encoder and a decoder. The best\nperforming models also connect the encoder and decoder through an attention\nmechanism. We propose a new simple network architecture, the Transformer,\nbased solely on attention mechanisms, dispensing with recurrence and convolutions\nentirely. Experiments on two machine translation tasks show these models to",
+          "score": 0.6709307859609587
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 1261.3527000066824,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct explanation that the Transformer avoids recurrent connections by relying on attention mechanisms. Citation 3 directly supports the answer. Repetition of the same inline citation is redundant but does not introduce unsupported claims."
+    },
+    {
+      "id": "q014",
+      "question": "How does the output-generating component access information produced by the input-processing component?",
+      "answerable": true,
+      "gold_answer": "Multi-head attention over the encoder output",
+      "gold_pages": [
+        3
+      ],
+      "selected_query": "Transformer decoder encoder cross-attention mechanism information flow",
+      "query_rewritten": true,
+      "top_vector_similarity": 0.7685875957441276,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 34,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 2,
+          "text": "position in the decoder to attend over all positions in the input sequence. This mimics the\ntypical encoder-decoder attention mechanisms in sequence-to-sequence models such as\n[31, 2, 8].\n• The encoder contains self-attention layers. In a self-attention layer all of the keys, values\nand queries come from the same place, in this case, the output of the previous layer in the\nencoder. Each position in the encoder can attend to all positions in the previous layer of the\nencoder.",
+          "score": 0.7685875957441276,
+          "keyword_score": 1.1,
+          "rrf_score": 0.03278688524590164
+        },
+        {
+          "chunk_id": 33,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 1,
+          "text": "is similar to that of single-head attention with full dimensionality.\n3.2.3\nApplications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder. This allows every\nposition in the decoder to attend over all positions in the input sequence. This mimics the",
+          "score": 0.7557756754577464,
+          "keyword_score": 1.0,
+          "rrf_score": 0.03200204813108039
+        },
+        {
+          "chunk_id": 35,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 3,
+          "text": "encoder.\n• Similarly, self-attention layers in the decoder allow each position in the decoder to attend to\nall positions in the decoder up to and including that position. We need to prevent leftward\ninformation ﬂow in the decoder to preserve the auto-regressive property. We implement this\ninside of scaled dot-product attention by masking out (setting to −∞) all values in the input\nof the softmax which correspond to illegal connections. See Figure 2.\n3.3\nPosition-wise Feed-Forward Networks",
+          "score": 0.7580761326007918,
+          "keyword_score": 0.8,
+          "rrf_score": 0.03128054740957967
+        },
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.7421243842819439,
+          "keyword_score": 0.8,
+          "rrf_score": 0.031009615384615385
+        },
+        {
+          "chunk_id": 19,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.7350259272858933,
+          "keyword_score": 0.8,
+          "rrf_score": 0.030776515151515152
+        }
+      ],
+      "retrieved_pages": [
+        5,
+        5,
+        5,
+        3,
+        2
+      ],
+      "raw_answer": "The decoder (output-generating component) accesses information produced by the encoder (input-processing component) through \"encoder-decoder attention\" layers [2, 4, 5]. In these layers, the queries come from the previous decoder layer, while the memory keys and values come from the output of the encoder, allowing every position in the decoder to attend over all positions in the input sequence [2]. Additionally, the decoder contains a third sub-layer that performs multi-head attention over the output of the encoder stack [4].",
+      "answer": "The decoder (output-generating component) accesses information produced by the encoder (input-processing component) through \"encoder-decoder attention\" layers [2][4][5]. In these layers, the queries come from the previous decoder layer, while the memory keys and values come from the output of the encoder, allowing every position in the decoder to attend over all positions in the input sequence [2]. Additionally, the decoder contains a third sub-layer that performs multi-head attention over the output of the encoder stack [4].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 5,
+          "chunk_index": 1,
+          "text": "is similar to that of single-head attention with full dimensionality.\n3.2.3\nApplications of Attention in our Model\nThe Transformer uses multi-head attention in three different ways:\n• In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer,\nand the memory keys and values come from the output of the encoder. This allows every\nposition in the decoder to attend over all positions in the input sequence. This mimics the",
+          "score": 0.7557756754577464
+        },
+        {
+          "citation": 4,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.7421243842819439
+        },
+        {
+          "citation": 5,
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 10,
+          "text": "[9], consuming the previously generated symbols as additional input when generating the next.\nThe Transformer follows this overall architecture using stacked self-attention and point-wise, fully\nconnected layers for both the encoder and decoder, shown in the left and right halves of Figure 1,\nrespectively.\n3.1\nEncoder and Decoder Stacks\nEncoder:\nThe encoder is composed of a stack of N = 6 identical layers. Each layer has two",
+          "score": 0.7350259272858933
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.25,
+      "latency_ms": 3858.446800004458,
+      "provider_usage": {
+        "embedding": 2,
+        "rewriting": 1,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct encoder-decoder cross-attention explanation after an accepted query rewrite. Citation 2 establishes the decoder queries and encoder keys and values, while citation 4 establishes multi-head attention over encoder output. Citation 5 provides general architectural context. Page 5 contains directly relevant evidence and should be considered for future gold-page annotations."
+    },
+    {
+      "id": "q015",
+      "question": "What is the value of dmodel?",
+      "answerable": true,
+      "gold_answer": "512",
+      "gold_pages": [
+        3,
+        5
+      ],
+      "selected_query": "Transformer neural network architecture dmodel value Attention Is All You Need",
+      "query_rewritten": true,
+      "top_vector_similarity": 0.761867943572558,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 29,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 4,
+          "chunk_index": 4,
+          "text": "1\n√dk .\n3.2.2\nMulti-Head Attention\nInstead of performing a single attention function with dmodel-dimensional keys, values and queries,\nwe found it beneﬁcial to linearly project the queries, keys and values h times with different, learned\nlinear projections to dk, dk and dv dimensions, respectively. On each of these projected versions of\nqueries, keys and values we then perform the attention function in parallel, yielding dv-dimensional",
+          "score": 0.7462562843781133,
+          "keyword_score": 0.7,
+          "rrf_score": 0.03076923076923077
+        },
+        {
+          "chunk_id": 22,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.761867943572558,
+          "rrf_score": 0.01639344262295082
+        },
+        {
+          "chunk_id": 25,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 4,
+          "chunk_index": 0,
+          "text": "Scaled Dot-Product Attention\nMulti-Head Attention\nFigure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several\nattention layers running in parallel.\nquery with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the\nvalues.\nIn practice, we compute the attention function on a set of queries simultaneously, packed together\ninto a matrix Q. The keys and values are also packed together into matrices K and V . We compute",
+          "keyword_score": 0.8,
+          "rrf_score": 0.01639344262295082,
+          "score": 0.7059812976999781
+        },
+        {
+          "chunk_id": 21,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7576600088117752,
+          "rrf_score": 0.016129032258064516
+        },
+        {
+          "chunk_id": 26,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 4,
+          "chunk_index": 1,
+          "text": "into a matrix Q. The keys and values are also packed together into matrices K and V . We compute\nthe matrix of outputs as:\nAttention(Q, K, V ) = softmax(QKT\n√dk\n)V\n(1)\nThe two most commonly used attention functions are additive attention [2], and dot-product (multi-\nplicative) attention. Dot-product attention is identical to our algorithm, except for the scaling factor\nof\n1\n√dk . Additive attention computes the compatibility function using a feed-forward network with",
+          "keyword_score": 0.8,
+          "rrf_score": 0.016129032258064516,
+          "score": 0.6710746798427347
+        }
+      ],
+      "retrieved_pages": [
+        4,
+        3,
+        4,
+        3,
+        4
+      ],
+      "raw_answer": "The value of dmodel is 512 [2, 4].",
+      "answer": "The value of dmodel is 512 [2][4].",
+      "citations": [
+        {
+          "citation": 2,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 1,
+          "text": "layers, produce outputs of dimension dmodel = 512.\nDecoder:\nThe decoder is also composed of a stack of N = 6 identical layers. In addition to the two\nsub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head\nattention over the output of the encoder stack. Similar to the encoder, we employ residual connections\naround each of the sub-layers, followed by layer normalization. We also modify the self-attention",
+          "score": 0.761867943572558
+        },
+        {
+          "citation": 4,
+          "filename": "sample.pdf",
+          "page": 3,
+          "chunk_index": 0,
+          "text": "Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection [10] around each of\nthe two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is\nLayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer\nitself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding\nlayers, produce outputs of dimension dmodel = 512.\nDecoder:",
+          "score": 0.7576600088117752
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 2316.334500006633,
+      "provider_usage": {
+        "embedding": 2,
+        "rewriting": 1,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct model dimension of 512 after an accepted query rewrite. Citations 2 and 4 directly establish the value on page 3. No retry-specific conclusion is made from the available evaluation report."
+    },
+    {
+      "id": "q016",
+      "question": "Which GPU hardware was used to train the large Transformer model?",
+      "answerable": true,
+      "gold_answer": "8 P100 GPUs",
+      "gold_pages": [
+        8
+      ],
+      "selected_query": "Which GPU hardware was used to train the large Transformer model?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7546241203126638,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 54,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 7,
+          "chunk_index": 5,
+          "text": "We trained our models on one machine with 8 NVIDIA P100 GPUs. For our base models using\nthe hyperparameters described throughout the paper, each training step took about 0.4 seconds. We\ntrained the base models for a total of 100,000 steps or 12 hours. For our big models,(described on the\nbottom line of table 3), step time was 1.0 seconds. The big models were trained for 300,000 steps\n(3.5 days).\n5.3\nOptimizer",
+          "score": 0.7546241203126638,
+          "keyword_score": 1.0,
+          "rrf_score": 0.03278688524590164
+        },
+        {
+          "chunk_id": 63,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 6,
+          "text": "model by multiplying the training time, the number of GPUs used, and an estimate of the sustained\nsingle-precision ﬂoating-point capacity of each GPU 5.\n6.2\nModel Variations\nTo evaluate the importance of different components of the Transformer, we varied our base model\nin different ways, measuring the change in performance on English-to-German translation on the\ndevelopment set, newstest2013. We used beam search as described in the previous section, but no",
+          "score": 0.7241959550109426,
+          "keyword_score": 0.8,
+          "rrf_score": 0.03149801587301587
+        },
+        {
+          "chunk_id": 60,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.7199119965853835,
+          "keyword_score": 0.8,
+          "rrf_score": 0.031024531024531024
+        },
+        {
+          "chunk_id": 61,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 4,
+          "text": "previous state-of-the-art model. The Transformer (big) model trained for English-to-French used\ndropout rate Pdrop = 0.1, instead of 0.3.\nFor the base models, we used a single model obtained by averaging the last 5 checkpoints, which\nwere written at 10-minute intervals. For the big models, we averaged the last 20 checkpoints. We\nused beam search with a beam size of 4 and length penalty α = 0.6 [31]. These hyperparameters",
+          "score": 0.7063662258169655,
+          "keyword_score": 1.0,
+          "rrf_score": 0.030621785881252923
+        },
+        {
+          "chunk_id": 59,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 2,
+          "text": "6\nResults\n6.1\nMachine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4. The conﬁguration of this model is\nlisted in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model",
+          "score": 0.7163600309728332,
+          "keyword_score": 0.7,
+          "rrf_score": 0.029411764705882353
+        }
+      ],
+      "retrieved_pages": [
+        7,
+        8,
+        8,
+        8,
+        8
+      ],
+      "raw_answer": "The large Transformer model was trained using 8 NVIDIA P100 GPUs [1, 5].",
+      "answer": "The large Transformer model was trained using 8 NVIDIA P100 GPUs [1][5].",
+      "citations": [
+        {
+          "citation": 1,
+          "filename": "sample.pdf",
+          "page": 7,
+          "chunk_index": 5,
+          "text": "We trained our models on one machine with 8 NVIDIA P100 GPUs. For our base models using\nthe hyperparameters described throughout the paper, each training step took about 0.4 seconds. We\ntrained the base models for a total of 100,000 steps or 12 hours. For our big models,(described on the\nbottom line of table 3), step time was 1.0 seconds. The big models were trained for 300,000 steps\n(3.5 days).\n5.3\nOptimizer",
+          "score": 0.7546241203126638
+        },
+        {
+          "citation": 5,
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 2,
+          "text": "6\nResults\n6.1\nMachine Translation\nOn the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)\nin Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0\nBLEU, establishing a new state-of-the-art BLEU score of 28.4. The conﬁguration of this model is\nlisted in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model",
+          "score": 0.7163600309728332
+        }
+      ],
+      "refused": false,
+      "refusal_stage": null,
+      "false_refusal": false,
+      "correct_refusal": false,
+      "citation_integrity": true,
+      "hit_at_k": 1,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 1597.3008000000846,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": true,
+      "review_notes": "Correct training hardware of eight NVIDIA P100 GPUs. Citation 1 on page 7 directly identifies the hardware and describes training of the big model. Citation 5 on page 8 corroborates the GPU count and hardware type. Page 7 should be considered for future gold-page annotations."
+    },
+    {
+      "id": "q017",
+      "question": "How many parameters does GPT-4 contain?",
+      "answerable": false,
+      "gold_answer": null,
+      "gold_pages": [],
+      "selected_query": "How many parameters does GPT-4 contain?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.6390924476404312,
+      "retrieved_chunks": [],
+      "retrieved_pages": [],
+      "raw_answer": null,
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "retrieval",
+      "false_refusal": false,
+      "correct_refusal": true,
+      "citation_integrity": true,
+      "hit_at_k": null,
+      "reciprocal_rank": null,
+      "latency_ms": 2028.415800014045,
+      "provider_usage": {
+        "embedding": 2,
+        "rewriting": 1,
+        "generation": 0
+      },
+      "answer_correct": true,
+      "faithful": null,
+      "review_notes": "Correct retrieval-stage refusal for GPT-4 parameter count. The selected similarity of approximately 0.639092 remained below the 0.65 guardrail threshold after the rewriting attempt. No rewritten query was accepted and no answer generation was performed."
+    },
+    {
+      "id": "q018",
+      "question": "How much does it cost to train the Transformer in US dollars?",
+      "answerable": false,
+      "gold_answer": null,
+      "gold_pages": [],
+      "selected_query": "How much does it cost to train the Transformer in US dollars?",
+      "query_rewritten": false,
+      "top_vector_similarity": 0.7477608590148941,
+      "retrieved_chunks": [
+        {
+          "chunk_id": 57,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 0,
+          "text": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the\nEnglish-to-German and English-to-French newstest2014 tests at a fraction of the training cost.\nModel\nBLEU\nTraining Cost (FLOPs)\nEN-DE\nEN-FR\nEN-DE\nEN-FR\nByteNet [15]\n23.75\nDeep-Att + PosUnk [32]\n39.2\n1.0 · 1020\nGNMT + RL [31]\n24.6\n39.92\n2.3 · 1019\n1.4 · 1020\nConvS2S [8]\n25.16\n40.46\n9.6 · 1018\n1.5 · 1020\nMoE [26]\n26.03\n40.56\n2.0 · 1019\n1.2 · 1020\nDeep-Att + PosUnk Ensemble [32]\n40.4\n8.0 · 1020",
+          "score": 0.7187957567516849,
+          "keyword_score": 0.5,
+          "rrf_score": 0.03252247488101534
+        },
+        {
+          "chunk_id": 60,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 3,
+          "text": "listed in the bottom line of Table 3. Training took 3.5 days on 8 P100 GPUs. Even our base model\nsurpasses all previously published models and ensembles, at a fraction of the training cost of any of\nthe competitive models.\nOn the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0,\noutperforming all of the previously published single models, at less than 1/4 the training cost of the",
+          "score": 0.712694601560861,
+          "keyword_score": 0.5,
+          "rrf_score": 0.031754032258064516
+        },
+        {
+          "chunk_id": 54,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 7,
+          "chunk_index": 5,
+          "text": "We trained our models on one machine with 8 NVIDIA P100 GPUs. For our base models using\nthe hyperparameters described throughout the paper, each training step took about 0.4 seconds. We\ntrained the base models for a total of 100,000 steps or 12 hours. For our big models,(described on the\nbottom line of table 3), step time was 1.0 seconds. The big models were trained for 300,000 steps\n(3.5 days).\n5.3\nOptimizer",
+          "score": 0.712754151891391,
+          "keyword_score": 0.4,
+          "rrf_score": 0.03149801587301587
+        },
+        {
+          "chunk_id": 12,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 2,
+          "chunk_index": 3,
+          "text": "In this work we propose the Transformer, a model architecture eschewing recurrence and instead\nrelying entirely on an attention mechanism to draw global dependencies between input and output.\nThe Transformer allows for signiﬁcantly more parallelization and can reach a new state of the art in\ntranslation quality after being trained for as little as twelve hours on eight P100 GPUs.\n2\nBackground\nThe goal of reducing sequential computation also forms the foundation of the Extended Neural GPU",
+          "score": 0.6893960114142667,
+          "keyword_score": 0.3,
+          "rrf_score": 0.03007688828584351
+        },
+        {
+          "chunk_id": 62,
+          "document_id": "cb698452-18c2-4d36-bd30-c657a44917fa",
+          "filename": "sample.pdf",
+          "page": 8,
+          "chunk_index": 5,
+          "text": "used beam search with a beam size of 4 and length penalty α = 0.6 [31]. These hyperparameters\nwere chosen after experimentation on the development set. We set the maximum output length during\ninference to input length + 50, but terminate early when possible [31].\nTable 2 summarizes our results and compares our translation quality and training costs to other model\narchitectures from the literature. We estimate the number of ﬂoating point operations used to train a",
+          "score": 0.6802619599331241,
+          "keyword_score": 0.3,
+          "rrf_score": 0.02877846790890269
+        }
+      ],
+      "retrieved_pages": [
+        8,
+        8,
+        7,
+        2,
+        8
+      ],
+      "raw_answer": "I couldn't find this in your documents.",
+      "answer": "I couldn't find this in your documents.",
+      "citations": [],
+      "refused": true,
+      "refusal_stage": "generation",
+      "false_refusal": false,
+      "correct_refusal": true,
+      "citation_integrity": true,
+      "hit_at_k": null,
+      "reciprocal_rank": null,
+      "latency_ms": 7474.1297000146005,
+      "provider_usage": {
+        "embedding": 1,
+        "rewriting": 0,
+        "generation": 1
+      },
+      "answer_correct": true,
+      "faithful": null,
+      "review_notes": "Correct generation-stage refusal. Retrieved evidence describes computational training cost in FLOPs, hardware and training duration, but does not establish a monetary cost in US dollars. The system did not invent a monetary estimate."
+    }
+  ],
+  "manual_review": {
+    "reviewed_at": "2026-12-02T11:28:11.948499+00:00",
+    "evaluated_at": "2026-12-02T11:24:52.186134+00:00",
+    "review_fingerprint": "99f416a01d85d9289f5243e2fadd78299662a01c3902f5f14fbb8ce66af4d3ff",
+    "method": "Assistant-assisted manual review of gold answers and cited evidence",
+    "questions_reviewed": 18,
+    "faithfulness_definition": "All material factual claims are collectively supported by cited passages.",
+    "citation_precision_note": "Individual citation precision is not scored numerically.",
+    "incorrect_questions": [
+      "q011"
+    ],
+    "false_refusal_questions": [
+      "q011"
+    ],
+    "unsupported_answer_questions": [],
+    "unfaithful_questions": [],
+    "dataset_limitation": "Single-document development evaluation set. Gold page matches do not guarantee answer-bearing chunk retrieval.",
+    "regression_verdict": "Functional regression passed against the Phase 3 baseline. Answer correctness, refusal behavior, faithfulness and citation integrity were preserved. The known q011 retrieval failure persists. Average and median end-to-end latency increased by approximately 20.16% and 21.34%, respectively. The cause of the latency increase has not been isolated. Comprehensive cross-workspace security verification remains pending."
+  }
+}

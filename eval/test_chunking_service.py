@@ -1,3 +1,7 @@
+import argparse
+
+from uuid import UUID
+
 import sys
 
 from pathlib import Path
@@ -14,6 +18,9 @@ from app.core.config import settings
 from app.db.session import engine, SessionLocal
 
 from app.repositories.document_repository import DocumentRepository
+
+from app.repositories.workspace_repository import WorkspaceRepository
+
 
 from app.repositories.chunk_repository import ChunkRepository
 
@@ -99,33 +106,51 @@ def test_original_parity(new_chunks):
     print("Original chunking parity: PASSED")
 
 
-def test_database_parity(new_chunks):
+def test_database_parity(
+    new_chunks,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n4. Persisted database chunk parity")
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        assert workspaces.get_by_id(workspace_id) is not None
+
         documents = DocumentRepository(session)
 
         repository = ChunkRepository(session)
 
-        document = documents.list_documents()[0]
+        records = documents.list_documents(
+            workspace_id=workspace_id,
+        )
+
+        assert len(records) == 1
+
+        document = records[0]
 
         assert document.filename == "sample.pdf"
 
-        stored_chunks = repository.list_by_document(document.id, limit=100)
+        stored_chunks = repository.list_by_document(
+            document.id,
+            workspace_id=workspace_id,
+            limit=100,
+        )
 
         assert len(stored_chunks) == len(new_chunks)
 
         for stored, new in zip(stored_chunks, new_chunks):
             assert stored.page_number == new["page"]
 
-            assert stored.chunk_index == (new["chunk_index"])
+            assert stored.chunk_index == new["chunk_index"]
 
             assert stored.content == new["text"], (
                 f"Database content mismatch: chunk {stored.id}"
             )
 
-            assert document.filename == (new["filename"])
+            assert document.filename == new["filename"]
 
         print("Matching persisted chunks:", len(stored_chunks))
 
@@ -250,29 +275,52 @@ def test_page_boundary_preservation():
     print("Page boundary preservation: PASSED")
 
 
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped chunking service regression"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the original research workspace",
+    )
+
+    args = parser.parse_args()
+
+    workspace_id = args.workspace_id
+
+    test_configuration()
+
+    chunks = test_chunking()
+
+    test_original_parity(chunks)
+
+    test_database_parity(
+        chunks,
+        workspace_id=workspace_id,
+    )
+
+    test_chunk_metadata(chunks)
+
+    test_custom_configuration()
+
+    test_validation()
+
+    test_page_boundary_preservation()
+
+    assert engine.pool.checkedout() == 0
+
+    print("\n" + "=" * 60)
+
+    print("ALL CHUNKING SERVICE TESTS PASSED")
+
+
 if __name__ == "__main__":
     try:
-        test_configuration()
-
-        chunks = test_chunking()
-
-        test_original_parity(chunks)
-
-        test_database_parity(chunks)
-
-        test_chunk_metadata(chunks)
-
-        test_custom_configuration()
-
-        test_validation()
-
-        test_page_boundary_preservation()
-
-        assert engine.pool.checkedout() == 0
-
-        print("\n" + "=" * 60)
-
-        print("ALL CHUNKING SERVICE TESTS PASSED")
+        main()
 
     finally:
         engine.dispose()

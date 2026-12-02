@@ -1,3 +1,6 @@
+import argparse
+
+from uuid import UUID
 import sys
 import re
 import json
@@ -13,6 +16,8 @@ import numpy as np
 
 from sqlalchemy import select
 from test_legacy_independence import is_legacy_import
+
+from app.repositories.workspace_repository import WorkspaceRepository
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -38,7 +43,8 @@ from app.services.rag_service import RAGService
 
 DATASET_PATH = ROOT_DIR / "eval" / "dataset_v2.json"
 
-RESULT_PATH = ROOT_DIR / "eval" / "results" / "final_modular.json"
+# RESULT_PATH = ROOT_DIR / "eval" / "results" / "final_modular.json"
+RESULT_PATH = ROOT_DIR / "eval" / "results" / "final_workspace_scoped.json"
 
 DOCUMENT_HINT = "Attention Is All You Need — Transformer neural network architecture"
 
@@ -164,24 +170,34 @@ def load_dataset():
     return normalized
 
 
-def get_database_state():
+def get_database_state(*, workspace_id: UUID):
 
     with SessionLocal() as session:
+        workspaces = WorkspaceRepository(session)
+
+        workspace = workspaces.get_by_id(workspace_id)
+
+        if workspace is None:
+            raise ValueError("Evaluation workspace not found")
+
         documents = DocumentRepository(session)
 
         chunks = ChunkRepository(session)
 
-        assert documents.count_documents() == 1
+        document_count = documents.count_documents(workspace_id=workspace_id)
 
-        document = documents.list_documents()[0]
+        assert document_count == 1
+
+        document = documents.list_documents(workspace_id=workspace_id)[0]
 
         assert document.filename == "sample.pdf"
 
         return {
+            "workspace_id": str(workspace_id),
             "document_id": str(document.id),
             "file_hash": document.file_hash,
-            "documents": documents.count_documents(),
-            "chunks": chunks.count_chunks(),
+            "documents": document_count,
+            "chunks": chunks.count_chunks(workspace_id=workspace_id),
             "chunk_size": document.chunk_size,
             "chunk_overlap": document.chunk_overlap,
             "embedding_model": document.embedding_model,
@@ -202,7 +218,29 @@ def serialize_chunk(chunk):
     return result
 
 
-def verify_citation_integrity(answer, citations, retrieved_chunks, document_id):
+def verify_citation_integrity(
+    answer,
+    citations,
+    retrieved_chunks,
+    document_id,
+    *,
+    workspace_id: UUID,
+):
+
+    with SessionLocal() as session:
+        repository = ChunkRepository(session)
+
+        for source in retrieved_chunks:
+            stored_chunk = repository.get_by_id(
+                source["chunk_id"],
+                workspace_id=workspace_id,
+            )
+
+            assert stored_chunk is not None
+
+            assert stored_chunk.document_id == document_id
+
+            assert stored_chunk.content == source["text"]
 
     if answer == REFUSAL_MESSAGE:
         assert citations == []
@@ -220,6 +258,7 @@ def verify_citation_integrity(answer, citations, retrieved_chunks, document_id):
     assert len(citations) == len(metadata_references)
 
     with SessionLocal() as session:
+        repository = ChunkRepository(session)
         for citation in citations:
             number = citation["citation"]
 
@@ -237,13 +276,14 @@ def verify_citation_integrity(answer, citations, retrieved_chunks, document_id):
 
             assert np.isclose(citation["score"], source["score"], atol=1e-6, rtol=0)
 
-            statement = select(Chunk).where(
-                Chunk.id == source["chunk_id"], Chunk.document_id == document_id
+            stored_chunk = repository.get_by_id(
+                source["chunk_id"],
+                workspace_id=workspace_id,
             )
 
-            stored_chunk = session.execute(statement).scalar_one_or_none()
-
             assert stored_chunk is not None
+
+            assert stored_chunk.document_id == document_id
 
             assert stored_chunk.page_number == citation["page"]
 
@@ -276,7 +316,14 @@ def calculate_retrieval_metrics(gold_pages, retrieved_chunks):
     return int(hit), reciprocal_rank
 
 
-def evaluate_question(service, gemini, item, document_id):
+def evaluate_question(
+    service,
+    gemini,
+    item,
+    document_id,
+    *,
+    workspace_id: UUID,
+):
 
     print("\n" + "-" * 60)
 
@@ -359,6 +406,7 @@ def evaluate_question(service, gemini, item, document_id):
             document_hint=DOCUMENT_HINT,
             rewriting_enabled=(settings.query_rewriting_enabled),
             similarity_threshold=(settings.similarity_threshold),
+            workspace_id=workspace_id,
         )
 
     latency_ms = (time.perf_counter() - start) * 1000
@@ -368,7 +416,11 @@ def evaluate_question(service, gemini, item, document_id):
     retrieved_chunks = captured["retrieved_chunks"]
 
     citation_integrity = verify_citation_integrity(
-        answer, citations, retrieved_chunks, document_id
+        answer,
+        citations,
+        retrieved_chunks,
+        document_id,
+        workspace_id=workspace_id,
     )
 
     hit, reciprocal_rank = calculate_retrieval_metrics(
@@ -507,11 +559,28 @@ def summarize_results(results):
 
 def main():
 
-    print("FULL MODULAR RAG EVALUATION")
+    parser = argparse.ArgumentParser(
+        description="Workspace-scoped modular RAG evaluation"
+    )
+
+    parser.add_argument(
+        "--workspace-id",
+        type=UUID,
+        required=True,
+        help="UUID of the workspace to evaluate",
+    )
+
+    args = parser.parse_args()
+
+    workspace_id = args.workspace_id
+
+    print("FULL WORKSPACE-SCOPED RAG EVALUATION")
+
+    print("Workspace ID:", workspace_id)
 
     dataset = load_dataset()
 
-    initial_state = get_database_state()
+    initial_state = get_database_state(workspace_id=workspace_id)
 
     assert initial_state["documents"] == 1
 
@@ -523,9 +592,13 @@ def main():
 
     assert initial_state["embedding_model"] == settings.embedding_model
 
-    from uuid import UUID
-
     document_id = UUID(initial_state["document_id"])
+
+    assert document_id == UUID("cb698452-18c2-4d36-bd30-c657a44917fa")
+
+    assert initial_state["file_hash"] == (
+        "d87d482d5ae7960e2e43d7dd6d21377e60e73e8fce1bf2a01aff7aca8a08c537"
+    )
 
     results = []
 
@@ -534,7 +607,9 @@ def main():
     try:
         with RAGService(gemini) as service:
             for item in dataset:
-                result = evaluate_question(service, gemini, item, document_id)
+                result = evaluate_question(
+                    service, gemini, item, document_id, workspace_id=workspace_id
+                )
 
                 results.append(result)
 
@@ -545,7 +620,7 @@ def main():
 
     assert len(results) == 18
 
-    final_state = get_database_state()
+    final_state = get_database_state(workspace_id=workspace_id)
 
     assert final_state == initial_state
 
@@ -560,7 +635,8 @@ def main():
     summary = summarize_results(results)
 
     report = {
-        "evaluation": "modular_postgresql_rag",
+        "evaluation": "workspace_scoped_postgresql_rag",
+        "baseline": "final_modular.json",
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "dataset": DATASET_PATH.name,
         "configuration": {
